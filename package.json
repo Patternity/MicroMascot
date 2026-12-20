@@ -1,0 +1,19 @@
+{
+  "name": "@patternity/micromascot",
+  "version": "0.1.0",
+  "description": "A lightweight engine for living web interfaces",
+  "type": "module",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/Patternity/MicroMascot.git" },
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "files": ["dist", "README.md", "LICENSE", "CHANGELOG.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "test:browser": "playwright test",
+    "prepack": "npm run build"
+  },
+  "devDependencies": { "@playwright/test": "1.66.0", "typescript": "5.9.3" }
+}

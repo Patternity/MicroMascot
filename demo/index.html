@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MicroMascot Lab</title>
+<style>
+:root{color-scheme:light;font:16px/1.5 system-ui;background:#f3f1ea;color:#252a26}
+body{max-width:780px;padding:2rem;margin:auto}
+h1{font-size:clamp(2rem,7vw,4rem);line-height:1;margin:0}
+small,label{display:block;color:#4e594d}
+section{padding:1.75rem;margin-top:1.25rem;border:1px solid #bec7b8;background:#faf9f4}
+.controls,.habitats{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end}
+button,input,select{font:inherit;padding:.45rem;background:#fff;border:1px solid #35443a;color:inherit}
+input{width:7rem}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #0a6b45;outline-offset:2px}
+.rail{height:2px;background:#627b6b;margin:2.5rem 1rem 1rem}
+.hideout{margin:0 40px .75rem 0;background:#314339;color:white}
+.heading{padding:0;margin:3rem 0 .75rem}
+output{display:block;margin-top:1rem}
+</style>
+<body>
+<header><small>MICROMASCOT · DEVELOPER LAB</small><h1>Small lives, quiet spaces.</h1>
+<p>Trigger an activity to inspect its motion and the registered surface it inhabits.</p></header>
+<section aria-label="Engine controls">
+<div class="controls">
+<label>Mascot <select id="mascot"><option value="cat">Sprout cat</option><option value="orbiter">Orbiter</option></select></label>
+<label>Lower delay (s) <input id="lower" type="number" min="1" value="8"></label>
+<label>Upper delay (s) <input id="upper" type="number" min="1" value="20"></label>
+<button id="start">Start</button><button id="pause">Pause</button><button id="resume">Resume</button><button id="stop">Stop</button>
+</div>
+<output id="status" role="status">Idle.</output>
+</section>
+<section aria-label="Registered habitats">
+<small>HORIZONTAL PATH</small><div class="rail" id="rail"></div>
+<small>BUTTON HIDEOUT</small><button class="hideout" id="hideout">Check control</button><span id="control-feedback"></span>
+<small>HEADING</small><h2 class="heading" id="heading">A heading with an empty upper ledge</h2>
+<div class="habitats"><button data-preview="run">Runner</button><button data-preview="peek">Peekaboo</button><button data-preview="visit">Heading Visitor</button></div>
+</section>
+<script type="module" src="./lab.js"></script>
+</body></html>
