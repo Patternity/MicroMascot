@@ -10,3 +10,9 @@
 - Engine verification: 2 Node tests and 4 Chromium scenarios passed. Tests include weighted selection, a singleton timer, visibility, pointer proximity, cancellation, geometry changes, reduced motion and demo interaction/layout.
 - No third-party mascot code or assets were reused. See the references in README.md.
 - Next: pack 0.1.0, install the tarball in a clean consumer, then use the same local tarball in the signed EngiScrolls integration branch.
+
+## Release candidate checkpoint
+- npm scope ownership: the operator reported `npm org ls patternity` → `lexxxell - owner`. Local npm authentication and effective publishing permissions are not established in this session.
+- Tightened clipped-habitat eligibility and balanced browser listener teardown. Re-ran 2 Node and 5 Chromium tests.
+- Browser sample: one idle timeout, zero intervals, zero animation frames scheduled by the engine, zero overlays; 120 immediate mount/cleanup events without dimension changes.
+- Local six screenshots and two recordings are kept under `review/`. Reinstall the repacked version in EngiScrolls before submission for review.

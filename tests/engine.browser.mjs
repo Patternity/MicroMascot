@@ -132,3 +132,30 @@ test('demo Runner, Peekaboo and Heading Visitor preserve control and layout', as
   await expect(page.getByText('Control received the click.')).toBeVisible();
   await expect(layers).toHaveCount(0);
 });
+
+test('viewport changes invalidate bounds and destruction balances listeners and timers', async ({ page }) => {
+  await fixture(page);
+  await page.evaluate(() => {
+    const windowCounts = { adds: 0, removes: 0, startedTimers: 0, clearedTimers: 0 };
+    window.windowCounts = windowCounts;
+    const add = window.addEventListener.bind(window);
+    const remove = window.removeEventListener.bind(window);
+    const timer = window.setTimeout.bind(window);
+    const clear = window.clearTimeout.bind(window);
+    window.addEventListener = (...args) => { windowCounts.adds++; return add(...args); };
+    window.removeEventListener = (...args) => { windowCounts.removes++; return remove(...args); };
+    window.setTimeout = (...args) => { windowCounts.startedTimers++; return timer(...args); };
+    window.clearTimeout = (...args) => { windowCounts.clearedTimers++; return clear(...args); };
+    window.engine = window.testEngine({ spawnInterval: [20000,20000] });
+    engine.start();
+    window.resized = engine.trigger({ behavior:'light', habitat:'surface-0' });
+  });
+  await expect(page.locator('[data-micro-mascot-layer]')).toHaveCount(1);
+  await page.setViewportSize({ width: 180, height: 900 });
+  expect(await page.evaluate(async () => (await resized.finished).reason)).toBe('geometry');
+  const metrics = await page.evaluate(() => { engine.destroy(); return windowCounts; });
+  expect(metrics.adds).toBe(metrics.removes);
+  expect(metrics.startedTimers).toBe(2);
+  expect(metrics.clearedTimers).toBe(2);
+  await expect(page.locator('[data-micro-mascot-layer]')).toHaveCount(0);
+});

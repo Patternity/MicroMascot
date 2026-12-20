@@ -269,8 +269,10 @@ export class MascotEngine {
     view.removeEventListener('resize', this.revalidate);
     view.visualViewport?.removeEventListener('resize', this.revalidate);
     view.visualViewport?.removeEventListener('scroll', this.scrolled);
-    view.removeEventListener('pointermove', this.pointerMoved);
-    view.removeEventListener('pointerout', this.pointerLeft);
+    if (this.pointerRadius) {
+      view.removeEventListener('pointermove', this.pointerMoved);
+      view.removeEventListener('pointerout', this.pointerLeft);
+    }
     this.reduced?.removeEventListener('change', this.environmentChanged);
     this.stopObservers();
     this.reduced = undefined;

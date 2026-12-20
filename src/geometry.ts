@@ -44,6 +44,14 @@ export function resolveHabitat(habitat: Habitat, size: MascotSize, document: Doc
     }
   }
 
+  for (let ancestor = element.parentElement; ancestor && ancestor !== document.documentElement; ancestor = ancestor.parentElement) {
+    const style = view.getComputedStyle(ancestor);
+    if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+    const clip = ancestor.getBoundingClientRect();
+    if ((style.overflowX !== 'visible' && (anchor.right <= clip.left || anchor.left >= clip.right)) ||
+      (style.overflowY !== 'visible' && (anchor.bottom <= clip.top || anchor.top >= clip.bottom))) return;
+  }
+
   const resolver = habitat.geometry ?? (Object.hasOwn(habitatGeometry, habitat.type) ? habitatGeometry[habitat.type] : undefined);
   const area = resolver?.(anchor, size);
   if (!area || !Object.values(area).every(Number.isFinite) || area.width < size.width || area.height < size.height ||
