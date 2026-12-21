@@ -16,3 +16,9 @@
 - Tightened clipped-habitat eligibility and balanced browser listener teardown. Re-ran 2 Node and 5 Chromium tests.
 - Browser sample: one idle timeout, zero intervals, zero animation frames scheduled by the engine, zero overlays; 120 immediate mount/cleanup events without dimension changes.
 - Local six screenshots and two recordings are kept under `review/`. Reinstall the repacked version in EngiScrolls before submission for review.
+
+## Local acceptance complete
+- Release source: `9267f75ca956ea018bcf593499a0fb322d0cbf72`. The packed release is byte-identical to the tarball in the signed EngiScrolls integration, `feature/micromascot` at `213dcfdc049c77cb90803dc9d4e9d67d4548fc96`. Clean consumer installation, ESM import, and TypeScript compilation passed.
+- Verified final engine with 2 Node and 5 Chromium tests. EngiScrolls built from the lockfile, passed 29 Node and 18 Chromium tests against a local Pages-style build. Integration EngiScroll `1a953e38b1e48700fd8c0066bc76a4f8468f852b` passed the official package validator.
+- `MICROMASCOT_REPORT.md` records exact commands, artifact hashes, measurements, recordings, and limitations. Previews use ports 4281 (standalone) and 4282 (EngiScrolls development control panel).
+- Next action after approval: create the agreed remote and publish the verified package using an authenticated npm session, verify registry integrity, then prepare the versioned production dependency and the separately approved signed EngiScroll submission. No publication approvals were assumed.
