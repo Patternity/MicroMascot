@@ -125,7 +125,7 @@ test('demo Runner, Peekaboo and Heading Visitor preserve control and layout', as
     expect(await documentSize()).toEqual(initial);
     await expect(layers).toHaveCount(0);
   }
-  await page.getByLabel('Mascot').selectOption('orbiter');
+  await page.getByLabel('Ebik').selectOption('orbiter');
   await page.getByRole('button',{name:'Peekaboo'}).click();
   await expect(layers).toHaveCount(1);
   await page.getByRole('button',{name:'Check control'}).click();

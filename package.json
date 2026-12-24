@@ -13,6 +13,8 @@
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test tests/*.test.mjs",
     "test:browser": "playwright test",
+    "site": "npm run build && node scripts/build-site.mjs",
+    "brand": "node scripts/render-brand.mjs",
     "prepack": "npm run build"
   },
   "devDependencies": { "@playwright/test": "1.66.0", "typescript": "5.9.3" }

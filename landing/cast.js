@@ -1,4 +1,4 @@
-// The landing cast: five original SVG mascots drawn on a 24×24 grid, all facing right.
+// The Ebiks of this site: five original SVG characters drawn on a 24×24 grid, all facing right.
 const namespace = 'http://www.w3.org/2000/svg';
 
 function art(document, inner) {
