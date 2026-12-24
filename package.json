@@ -4,6 +4,7 @@
   "description": "A lightweight engine for living web interfaces",
   "type": "module",
   "license": "MIT",
+  "homepage": "https://ebiks.day/",
   "repository": { "type": "git", "url": "https://github.com/Patternity/MicroMascot.git" },
   "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
   "types": "./dist/index.d.ts",
