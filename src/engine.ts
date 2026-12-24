@@ -40,6 +40,7 @@ export class MascotEngine {
   private mutations?: MutationObserver;
   private pointer?: { x: number; y: number };
   private lastScroll = -Infinity;
+  private scrollFrame?: number;
   private previous?: Selection;
   private previousExit?: string;
 
@@ -373,6 +374,8 @@ export class MascotEngine {
       view.removeEventListener('pointerout', this.pointerLeft);
     }
     this.reduced?.removeEventListener('change', this.environmentChanged);
+    if (this.scrollFrame !== undefined) view.cancelAnimationFrame(this.scrollFrame);
+    this.scrollFrame = undefined;
     this.stopObservers();
     this.reduced = undefined;
     this.document = undefined;
@@ -398,7 +401,16 @@ export class MascotEngine {
     const document = this.document;
     const target = event.target;
     if (target === document || target === document?.documentElement || target === document?.body ||
-      target === document?.defaultView?.visualViewport) return;
+      target === document?.defaultView?.visualViewport) {
+      // Habitats that do not move with the document (fixed or sticky) part from their layers: check once a frame.
+      if (this.scrollFrame === undefined && document?.defaultView && this.active.size) {
+        this.scrollFrame = document.defaultView.requestAnimationFrame(() => {
+          this.scrollFrame = undefined;
+          if (this.document) this.check('scroll');
+        });
+      }
+      return;
+    }
     this.check('scroll');
   };
 

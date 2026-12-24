@@ -58,8 +58,9 @@ if (rail) {
   or too small for the mascot are skipped.
 - `scroll: 'follow'` keeps active events attached to their habitats while
   the document scrolls: the layer is placed in document coordinates and
-  moves with the page. Scrolling inside a nested scroll container still
-  ends the affected event. The default, `'cancel'`, ends every event on
+  moves with the page. Scrolling inside a nested scroll container, or a
+  fixed or sticky habitat that stays put while the page scrolls, still ends
+  the affected event. The default, `'cancel'`, ends every event on
   scroll as before.
 - Exits replace the abrupt removal of a mascot with a short animation.
   Register them with `registerExit(id, exit)`; `retreat()`, `dissolve()`,

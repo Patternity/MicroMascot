@@ -203,12 +203,21 @@ test('follow mode keeps events attached through page scrolling and ends them on 
     window.scrollTo(0, 0);
     const nested = engine.trigger({ habitat: 'nested', behavior: 'stay' });
     scroller.scrollTop = 20;
-    return { before, after, anchor, alive, nested: await nested.finished };
+    const nestedOutcome = await nested.finished;
+    const pinned = document.createElement('div');
+    pinned.style.cssText = 'position:fixed;left:40px;top:500px;width:200px;height:40px';
+    document.body.append(pinned);
+    engine.registerHabitat({ id: 'pinned', element: pinned, type: 'decorative-region', behaviors: ['stay'] });
+    const fixed = engine.trigger({ habitat: 'pinned', behavior: 'stay' });
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    window.scrollBy(0, 80);
+    return { before, after, anchor, alive, nested: nestedOutcome, fixed: await fixed.finished };
   });
   expect(result.alive).toBe(1);
   expect(result.before - result.after).toBeCloseTo(120, 0);
   expect(result.after).toBeCloseTo(result.anchor, 0);
   expect(result.nested).toEqual({ status: 'cancelled', reason: 'scroll' });
+  expect(result.fixed).toEqual({ status: 'cancelled', reason: 'scroll' });
 });
 
 test('cancel mode still ends events on scroll', async ({ page }) => {
