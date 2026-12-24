@@ -1,5 +1,5 @@
-// The landing page cast. One engine keeps many visitors busy across the page; a second one,
-// never scheduled, plays the exit demonstrations on request.
+// The Ebiks of the landing page. One MicroMascot Engine keeps many of them busy across the page; a second one,
+// never scheduled, plays greetings and exit demonstrations on request.
 import { MascotEngine, dissolve, dive, headingEdge, headingVisitor, peekaboo, pop, retreat } from '../dist/index.js';
 import { cast } from './cast.js';
 
@@ -24,7 +24,14 @@ for (const member of cast) {
   name.textContent = member.name;
   const blurb = document.createElement('p');
   blurb.textContent = member.blurb;
-  item.append(figure, name, blurb);
+  const hello = document.createElement('button');
+  hello.type = 'button';
+  hello.className = 'button small';
+  hello.dataset.hello = member.id;
+  hello.textContent = 'Say hi';
+  hello.setAttribute('aria-label', `Say hi to ${member.name}`);
+  item.dataset.card = member.id;
+  item.append(figure, name, blurb, hello);
   cards.append(item);
 }
 
@@ -181,6 +188,11 @@ function createShowcase(scroll) {
     engine.registerBehavior(`show-${name}`, showcase(name));
     engine.registerHabitat({ id: `exit-${name}`, element, type: 'horizontal-path', geometry: rail, behaviors: [`show-${name}`] });
   }
+  engine.registerBehavior('greet', peekOver({ hold: 1200 }));
+  for (const element of all('[data-card]')) {
+    // The button that asks for the greeting is inside the card and keeps the focus.
+    engine.registerHabitat({ id: `card-${element.dataset.card}`, element, type: 'edge', geometry: edge, behaviors: ['greet'], avoidFocus: false });
+  }
   return engine;
 }
 
@@ -203,7 +215,7 @@ function build() {
 function setPaused(value) {
   paused = value;
   pauseButton.setAttribute('aria-pressed', String(paused));
-  pauseButton.textContent = paused ? 'Resume the cast' : 'Pause the cast';
+  pauseButton.textContent = paused ? 'Wake the Ebiks' : 'Pause the Ebiks';
   if (paused) ambient.stop();
   else ambient.start();
 }
@@ -223,6 +235,16 @@ for (const button of all('[data-play]')) {
     const name = button.dataset.play;
     const member = cast[Math.floor(Math.random() * cast.length)].id;
     exhibit.trigger({ habitat: `exit-${name}`, behavior: `show-${name}`, mascot: member });
+  });
+}
+
+const helloStatus = document.querySelector('#hello-status');
+for (const button of all('[data-hello]')) {
+  button.addEventListener('click', () => {
+    const { id, name } = cast.find(member => member.id === button.dataset.hello);
+    const visit = exhibit.trigger({ habitat: `card-${id}`, behavior: 'greet', mascot: id });
+    if (visit) helloStatus.textContent = `${name} says hi from the top of the card.`;
+    else if (reduced.matches) helloStatus.textContent = `${name} stays backstage while your system asks for reduced motion.`;
   });
 }
 

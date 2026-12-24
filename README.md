@@ -1,3 +1,27 @@
+<!-- site-name: Ebiks -->
+<!-- site-description: Ebiks are tiny interactive characters that live on web pages: they stroll, hop and peek around buttons without getting in the way. Powered by MicroMascot Engine. -->
+
+# Ebiks
+
+**Tiny companions for your digital day.**
+
+![Ebiks. Tiny companions for your digital day.](brand/og.png)
+
+Ebiks are little interactive characters that live on web pages. They stroll
+along dividers, hop onto headings and peek out from behind buttons. An
+**Ebik** is one character, **Ebiks** are many, and MicroMascot Engine is the
+open-source runtime behind them.
+
+- [Meet the Ebiks](https://patternity.dev/MicroMascot/) and try the
+  [lab](https://patternity.dev/MicroMascot/demo/)
+- [Add an Ebik to your website](#install)
+- [MicroMascot Engine documentation](#micromascot-engine)
+- npm: [`@patternity/micromascot`](https://www.npmjs.com/package/@patternity/micromascot)
+
+Ebiks is the product name. The engine, its npm package, its API and this
+repository keep the MicroMascot name, so existing integrations need no
+changes. In the API an Ebik is a *mascot*: you add one with `registerMascot`.
+
 # MicroMascot Engine
 
 A lightweight engine for living web interfaces. It schedules occasional
@@ -100,7 +124,7 @@ pointer. It never makes the layer interactive. Avoid page-wide or
 content-bearing habitats even though registration technically permits them.
 Provide fresh trusted SVG elements from application-owned factories.
 
-## Local lab
+## Local site and lab
 
 ```bash
 npm ci
@@ -109,14 +133,27 @@ npm run test:browser
 python3 -m http.server 4281 --bind 127.0.0.1
 ```
 
-Open <http://127.0.0.1:4281/> for the landing page and
-<http://127.0.0.1:4281/demo/> for the lab. The landing page (`index.html`,
-`landing/`) keeps up to seven visitors from a cast of five original mascots
-busy at once, with custom rail, hop and peek-over behaviors, a pause control
-and exit demonstrations. The lab has two mascots, the three preview
-behaviors, every exit and start, stop, pause and resume controls. Both are
-published to GitHub Pages from `main`.
+Open <http://127.0.0.1:4281/> for the Ebiks site and
+<http://127.0.0.1:4281/demo/> for the lab. The site (`index.html`,
+`landing/`) keeps up to seven visitors from a cast of five original Ebiks
+busy at once, with custom rail, hop and peek-over behaviors, greetings, a
+pause control and exit demonstrations. The lab has two Ebiks, the three
+engine behaviors, every exit and start, stop, pause and resume controls.
 See [mounting examples](examples/README.md) for framework lifecycles.
+
+`npm run site` assembles the published site in `site/`, with `robots.txt` and
+`sitemap.xml`. Pages link to each other and to assets relatively; `SITE_URL`
+sets the address used in canonical, Open Graph and sitemap URLs, and the
+default is the address written in the pages. `.github/workflows/pages.yml`
+builds the site on pull requests as a downloadable artifact and publishes it
+to GitHub Pages on pushes to `main`, taking `SITE_URL` from the Pages
+settings of the repository. After changing the custom domain there, run the
+workflow once by hand.
+
+`brand/` holds the mark, the link preview image and the icons. Run
+`npm run brand` after changing `brand/mark.svg`, `brand/og-source.html` or
+the cast. Headings use [Fredoka](https://github.com/hafontia/Fredoka-One)
+under the [SIL Open Font License](brand/OFL-fredoka.txt).
 
 ## Related implementations
 

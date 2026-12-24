@@ -1,10 +1,29 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MicroMascot Lab</title>
+<title>Ebiks Lab: try every behavior and exit</title>
+<meta name="description" content="Pick an Ebik, play each behavior and exit, and compare the scroll modes of MicroMascot Engine.">
+<link rel="canonical" href="https://ebiks.day/demo/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ebiks">
+<meta property="og:title" content="Ebiks Lab: try every behavior and exit">
+<meta property="og:description" content="Pick an Ebik, play each behavior and exit, and compare the scroll modes of MicroMascot Engine.">
+<meta property="og:url" content="https://ebiks.day/demo/">
+<meta property="og:image" content="https://ebiks.day/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ebiks. Tiny companions for your digital day.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ebiks.day/brand/og.png">
+<meta name="theme-color" content="#ffd143">
+<link rel="icon" href="../brand/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../brand/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
 <style>
+@font-face{font-family:Fredoka;src:url("../brand/fredoka-latin-wght-normal.woff2") format("woff2");font-weight:300 700;font-display:swap}
 :root{color-scheme:light;font:16px/1.5 system-ui;background:#f3f1ea;color:#252a26}
 body{max-width:780px;padding:2rem;margin:auto}
-h1{font-size:clamp(2rem,7vw,4rem);line-height:1;margin:0}
+h1{font-family:Fredoka,system-ui;font-size:clamp(2rem,7vw,4rem);line-height:1;margin:0}
+.home{display:inline-flex;align-items:center;gap:.5rem;margin-bottom:1.5rem;color:inherit;font:700 1.4rem/1 Fredoka,system-ui;text-decoration:none}
 small,label{display:block;color:#4e594d}
 section{padding:1.75rem;margin-top:1.25rem;border:1px solid #bec7b8;background:#faf9f4}
 .controls,.habitats{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end}
@@ -16,13 +35,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .heading{padding:0;margin:3rem 0 .75rem}
 output{display:block;margin-top:1rem}
 .scroll-room{height:110vh}
+a{color:#2f6b4f}
 </style>
 <body>
-<header><small>MICROMASCOT · DEVELOPER LAB</small><h1>Small lives, quiet spaces.</h1>
-<p>Trigger an activity to inspect its motion and the registered surface it inhabits.</p></header>
+<header><a class="home" href="../"><img src="../brand/mark.svg" alt="" width="32" height="32">Ebiks</a><small>LAB · POWERED BY MICROMASCOT ENGINE</small><h1>Watch an Ebik up close.</h1>
+<p>Pick an Ebik and play a behavior to see how it moves and which part of the page it lives on. The engine is documented on <a href="https://github.com/Patternity/MicroMascot#micromascot-engine">GitHub</a>.</p></header>
 <section aria-label="Engine controls">
 <div class="controls">
-<label>Mascot <select id="mascot"><option value="cat">Sprout cat</option><option value="orbiter">Orbiter</option></select></label>
+<label>Ebik <select id="mascot"><option value="cat">Sprout</option><option value="orbiter">Orbiter</option></select></label>
 <label>Lower delay (s) <input id="lower" type="number" min="1" value="8"></label>
 <label>Upper delay (s) <input id="upper" type="number" min="1" value="20"></label>
 <label>On scroll <select id="scroll"><option value="follow">Follow the page</option><option value="cancel">Cancel</option></select></label>
@@ -38,6 +58,6 @@ output{display:block;margin-top:1rem}
 <small>EXITS</small>
 <div class="habitats"><button data-exit="retreat">Retreat</button><button data-exit="dissolve">Dissolve</button><button data-exit="dive">Dive</button><button data-exit="pop">Pop</button></div>
 </section>
-<p class="scroll-room">Scroll while a mascot is on screen to compare the two scroll modes.</p>
+<p class="scroll-room">Scroll while an Ebik is on screen to compare the two scroll modes.</p>
 <script type="module" src="./lab.js"></script>
 </body></html>

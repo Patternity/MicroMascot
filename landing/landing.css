@@ -1,6 +1,8 @@
+@font-face { font-family: Fredoka; src: url("../brand/fredoka-latin-wght-normal.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
 :root {
   --paper: #f4f1e8; --paper-2: #ebe6d8; --card: #fffdf7; --ink: #1f2421; --muted: #55605a; --soft: #3f4842;
-  --line: #c9c2ae; --green: #2f6b4f; --gold: #e2b93b;
+  --line: #c9c2ae; --green: #2f6b4f; --gold: #ffd143;
+  --display: Fredoka, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -8,7 +10,7 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 a { color: var(--green); text-underline-offset: 3px; }
-:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 12px; top: 12px; z-index: 10; background: var(--card); padding: 8px 12px; }
@@ -17,20 +19,20 @@ a { color: var(--green); text-underline-offset: 3px; }
    headings leave them room without covering text: 56 px beside links and buttons, 44 px above cards. */
 .top { border-bottom: 1px solid var(--line); }
 .top-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 72px; flex-wrap: wrap; }
-.brand { color: var(--ink); text-decoration: none; font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 700 26px/1 var(--display); }
 nav { display: flex; flex-wrap: wrap; gap: 8px 56px; }
 .nav-link { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; padding: 6px 0; }
 .nav-link:hover { color: var(--green); }
 
 .hero { padding-top: 72px; padding-bottom: 0; }
 .kicker { margin: 0 0 14px; color: var(--muted); font: 600 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; }
-h1 { margin: 0; max-width: 15ch; font-size: clamp(40px, 6.4vw, 76px); line-height: 1.02; letter-spacing: -.035em; font-weight: 800; }
+h1 { margin: 0; max-width: 18ch; font-size: clamp(40px, 6.4vw, 76px); line-height: 1.04; letter-spacing: -.015em; font-weight: 700; font-family: var(--display); }
 .lead { margin: 28px 0 0; max-width: 58ch; font-size: 20px; color: var(--soft); }
 .cta { display: flex; flex-wrap: wrap; gap: 16px 56px; margin-top: 36px; }
 .button { display: inline-flex; align-items: center; justify-content: center; padding: 12px 20px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--card); color: var(--ink); font: 600 16px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-decoration: none; cursor: pointer; }
 .button:hover { background: var(--paper-2); }
-.button.primary { background: var(--ink); color: var(--paper); }
-.button.primary:hover { background: #343b36; }
+.button.primary { background: var(--gold); }
+.button.primary:hover { background: #ffdc6e; }
 .button.small { padding: 8px 14px; font-size: 14px; }
 .live { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 40px; }
 .count { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -41,14 +43,18 @@ h1 { margin: 0; max-width: 15ch; font-size: clamp(40px, 6.4vw, 76px); line-heigh
 
 .band { padding: 88px 0; background: var(--paper-2); border-block: 1px solid var(--line); }
 .section { padding-top: 96px; padding-bottom: 96px; }
-h2 { margin: 0 0 14px; font-size: clamp(30px, 4vw, 44px); line-height: 1.1; letter-spacing: -.025em; font-weight: 800; }
-h3 { margin: 0 0 6px; font-size: 19px; }
+h2 { margin: 0 0 14px; font-size: clamp(30px, 4vw, 44px); line-height: 1.1; letter-spacing: -.01em; font-weight: 700; font-family: var(--display); }
+h3 { margin: 0 0 6px; font: 600 21px/1.3 var(--display); }
 .section-lead { margin: 0 0 44px; max-width: 62ch; color: var(--soft); }
 .cards { display: grid; gap: 48px 28px; margin: 0; padding: 0; list-style: none; }
 .card { padding: 24px; background: var(--card); border: 1.5px solid var(--ink); border-radius: 16px; }
 .card p { margin: 0; color: var(--soft); font-size: 15px; }
 .cast { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .cast svg { display: block; width: 56px; height: 56px; margin-bottom: 12px; }
+.cast .card { display: flex; flex-direction: column; }
+.cast .button { align-self: flex-start; margin-top: auto; }
+.cast .card p { margin-bottom: 18px; }
+#hello-status { min-height: 1.6em; margin: 24px 0 0; }
 .steps { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .step { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-bottom: 12px; border-radius: 50%; background: var(--gold); font-weight: 800; }
 
