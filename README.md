@@ -109,8 +109,13 @@ npm run test:browser
 python3 -m http.server 4281 --bind 127.0.0.1
 ```
 
-Open <http://127.0.0.1:4281/demo/>. The lab has two original SVG mascots,
-three preview behaviors and start, stop, pause and resume controls.
+Open <http://127.0.0.1:4281/> for the landing page and
+<http://127.0.0.1:4281/demo/> for the lab. The landing page (`index.html`,
+`landing/`) keeps up to seven visitors from a cast of five original mascots
+busy at once, with custom rail, hop and peek-over behaviors, a pause control
+and exit demonstrations. The lab has two mascots, the three preview
+behaviors, every exit and start, stop, pause and resume controls. Both are
+published to GitHub Pages from `main`.
 See [mounting examples](examples/README.md) for framework lifecycles.
 
 ## Related implementations
