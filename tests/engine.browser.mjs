@@ -159,3 +159,143 @@ test('viewport changes invalidate bounds and destruction balances listeners and 
   expect(metrics.clearedTimers).toBe(2);
   await expect(page.locator('[data-micro-mascot-layer]')).toHaveCount(0);
 });
+
+async function flowFixture(page, options) {
+  await page.goto('/demo/');
+  await page.evaluate(async options => {
+    const { MascotEngine } = await import('/dist/index.js');
+    const spacer = document.createElement('div');
+    spacer.style.height = '4000px';
+    document.body.append(spacer);
+    const node = document.createElement('div');
+    node.id = 'flow';
+    node.style.cssText = 'position:absolute;left:40px;top:300px;width:200px;height:40px';
+    document.body.append(node);
+    const scroller = document.createElement('div');
+    scroller.style.cssText = 'position:absolute;left:300px;top:300px;width:220px;height:60px;overflow:auto';
+    scroller.innerHTML = '<div style="height:400px"><div id="nested" style="margin-top:10px;width:200px;height:40px"></div></div>';
+    document.body.append(scroller);
+    window.scroller = scroller;
+    const engine = new MascotEngine({ ...options, onError: error => { window.failure = String(error); } });
+    window.engine = engine;
+    engine.registerMascot('plain', { width: 15, height: 15, render: document => document.createElementNS('http://www.w3.org/2000/svg', 'svg') });
+    engine.registerBehavior('stay', { run: context => { context.place({ x: 20, y: 10 }); return context.wait(10000); } });
+    engine.registerBehavior('hidden', { run: context => context.wait(10000) });
+    engine.registerBehavior('leave', { run: async context => { context.place({ x: 20, y: 10 }); await context.exit(); } });
+    engine.registerHabitat({ id: 'flow', element: node, type: 'decorative-region', behaviors: ['stay', 'hidden', 'leave'] });
+    engine.registerHabitat({ id: 'nested', element: document.querySelector('#nested'), type: 'decorative-region', behaviors: ['stay'] });
+  }, options);
+}
+
+test('follow mode keeps events attached through page scrolling and ends them on nested scrolling', async ({ page }) => {
+  await flowFixture(page, { scroll: 'follow' });
+  const result = await page.evaluate(async () => {
+    const event = engine.trigger({ habitat: 'flow', behavior: 'stay' });
+    const layer = document.querySelector('[data-micro-mascot-layer="flow"]');
+    const before = layer.getBoundingClientRect().top;
+    window.scrollBy(0, 120);
+    await new Promise(done => setTimeout(done, 300));
+    const anchor = document.querySelector('#flow').getBoundingClientRect().top;
+    const after = layer.getBoundingClientRect().top;
+    const alive = engine.state.active.length;
+    event.cancel();
+    await event.finished;
+    window.scrollTo(0, 0);
+    const nested = engine.trigger({ habitat: 'nested', behavior: 'stay' });
+    scroller.scrollTop = 20;
+    const nestedOutcome = await nested.finished;
+    const pinned = document.createElement('div');
+    pinned.style.cssText = 'position:fixed;left:40px;top:500px;width:200px;height:40px';
+    document.body.append(pinned);
+    engine.registerHabitat({ id: 'pinned', element: pinned, type: 'decorative-region', behaviors: ['stay'] });
+    const fixed = engine.trigger({ habitat: 'pinned', behavior: 'stay' });
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    window.scrollBy(0, 80);
+    return { before, after, anchor, alive, nested: nestedOutcome, fixed: await fixed.finished };
+  });
+  expect(result.alive).toBe(1);
+  expect(result.before - result.after).toBeCloseTo(120, 0);
+  expect(result.after).toBeCloseTo(result.anchor, 0);
+  expect(result.nested).toEqual({ status: 'cancelled', reason: 'scroll' });
+  expect(result.fixed).toEqual({ status: 'cancelled', reason: 'scroll' });
+});
+
+test('cancel mode still ends events on scroll', async ({ page }) => {
+  await flowFixture(page, {});
+  const outcome = await page.evaluate(async () => {
+    const event = engine.trigger({ habitat: 'flow', behavior: 'stay' });
+    window.scrollBy(0, 50);
+    return event.finished;
+  });
+  expect(outcome).toEqual({ status: 'cancelled', reason: 'scroll' });
+});
+
+test('exits play on cancellation, on request and never when motion must stop', async ({ page }) => {
+  await flowFixture(page, { scroll: 'follow' });
+  const result = await page.evaluate(async () => {
+    const log = [];
+    engine.registerExit('slow', {
+      async run(context) {
+        log.push(context.reason);
+        await context.animate(context.actor, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 });
+      },
+    });
+    const layerOf = () => document.querySelector('[data-micro-mascot-layer="flow"]');
+
+    const cancelled = engine.trigger({ habitat: 'flow', behavior: 'stay' });
+    await new Promise(done => setTimeout(done, 50));
+    cancelled.cancel();
+    const during = { present: !!layerOf(), overflow: layerOf()?.style.overflow };
+    const first = await cancelled.finished;
+    const afterFirst = !!layerOf();
+
+    const interrupted = engine.trigger({ habitat: 'flow', behavior: 'stay' });
+    await new Promise(done => setTimeout(done, 50));
+    interrupted.cancel();
+    engine.stop();
+    const stopped = { outcome: await interrupted.finished, present: !!layerOf() };
+
+    const unseen = engine.trigger({ habitat: 'flow', behavior: 'hidden' });
+    unseen.cancel();
+    const hidden = { outcome: await unseen.finished, present: !!layerOf() };
+
+    const requested = await engine.trigger({ habitat: 'flow', behavior: 'leave' }).finished;
+    return { log, during, first, afterFirst, stopped, hidden, requested, layers: document.querySelectorAll('[data-micro-mascot-layer]').length };
+  });
+  expect(result.log).toEqual(['cancelled', 'cancelled', 'behavior']);
+  expect(result.during).toEqual({ present: true, overflow: 'clip' });
+  expect(result.first).toEqual({ status: 'cancelled', reason: 'cancelled' });
+  expect(result.afterFirst).toBe(false);
+  expect(result.stopped).toEqual({ outcome: { status: 'cancelled', reason: 'cancelled' }, present: false });
+  expect(result.hidden).toEqual({ outcome: { status: 'cancelled', reason: 'cancelled' }, present: false });
+  expect(result.requested).toEqual({ status: 'completed' });
+  expect(result.layers).toBe(0);
+});
+
+test('built-in exits finish, hide the mascot and stay within the time limit', async ({ page }) => {
+  await flowFixture(page, { scroll: 'follow', maxExitDuration: 1500 });
+  const result = await page.evaluate(async () => {
+    const { retreat, dissolve, dive, pop } = await import('/dist/index.js');
+    const exits = { retreat: retreat(), dissolve: dissolve({ color: '#08f' }), dive: dive({ color: () => '#08f' }), pop: pop({ color: '#08f' }) };
+    const timings = {};
+    for (const [name, exit] of Object.entries(exits)) {
+      engine.registerExit(name, exit);
+      engine.registerBehavior('use-' + name, { run: async context => { context.place({ x: 20, y: 10 }); await context.exit(name); } });
+    }
+    engine.unregisterHabitat('flow');
+    engine.registerHabitat({ id: 'flow', element: document.querySelector('#flow'), type: 'decorative-region', behaviors: Object.keys(exits).map(name => 'use-' + name) });
+    for (const name of Object.keys(exits)) {
+      const started = performance.now();
+      const outcome = await engine.trigger({ habitat: 'flow', behavior: 'use-' + name }).finished;
+      timings[name] = { outcome: outcome.status, ms: performance.now() - started };
+    }
+    return { timings, failure: window.failure ?? null, layers: document.querySelectorAll('[data-micro-mascot-layer]').length };
+  });
+  expect(result.failure).toBeNull();
+  expect(result.layers).toBe(0);
+  for (const timing of Object.values(result.timings)) {
+    expect(timing.outcome).toBe('completed');
+    expect(timing.ms).toBeGreaterThan(250);
+    expect(timing.ms).toBeLessThan(1500);
+  }
+});

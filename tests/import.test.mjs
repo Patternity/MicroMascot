@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MascotEngine, runner, peekaboo, headingVisitor } from '../dist/index.js';
+import { MascotEngine, runner, peekaboo, headingVisitor, retreat, dissolve, dive, pop } from '../dist/index.js';
 
 const mascot = { width: 10, height: 12, render() { throw new Error('SSR rendering should not run'); } };
 test('ESM import and registration are SSR safe and registries are per-instance', () => {
@@ -10,6 +10,10 @@ test('ESM import and registration are SSR safe and registries are per-instance',
   a.registerBehavior('run', runner());
   a.registerBehavior('peek', peekaboo());
   a.registerBehavior('visit', headingVisitor());
+  for (const [id, exit] of Object.entries({ retreat: retreat(), dissolve: dissolve(), dive: dive(), pop: pop() })) a.registerExit(id, exit);
+  assert.equal(a.state.exits, 4);
+  assert.throws(() => a.registerExit('pop', pop()), /duplicate/);
+  assert.equal(a.unregisterExit('pop'), true);
   assert.equal(a.state.mascots, 1);
   assert.equal(a.state.behaviors, 3);
   assert.equal(b.state.mascots, 0);
@@ -31,4 +35,8 @@ test('invalid input is rejected before timers or rendering', () => {
   assert.throws(() => new MascotEngine({ maxActiveEvents: 0 }), /options/);
   assert.throws(() => new MascotEngine().registerMascot('x', { ...mascot, width: 0 }), /dimensions/);
   assert.throws(() => new MascotEngine().registerBehavior('x', { ...runner(), weight: NaN }), /weight/);
+  assert.throws(() => new MascotEngine().registerExit('x', { ...pop(), weight: 0 }), /weight/);
+  assert.throws(() => new MascotEngine({ scroll: 'stick' }), /options/);
+  assert.throws(() => new MascotEngine({ exitOn: 'pointer' }), /options/);
+  assert.throws(() => new MascotEngine({ maxExitDuration: -1 }), /options/);
 });

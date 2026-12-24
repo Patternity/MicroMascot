@@ -41,6 +41,11 @@ export interface BehaviorContext {
   move(points: readonly Point[], options: { duration: number; easing?: string; facing?: 'left' | 'right' }): Promise<void>;
   pose(name: string): void;
   wait(ms: number): Promise<void>;
+  /**
+   * Ends the activity with a registered exit, chosen at random among the eligible ones unless a name is given.
+   * Resolves when the mascot is gone; the behavior should return afterwards. Resolves at once when no exit applies.
+   */
+  exit(name?: string): Promise<void>;
 }
 export interface Behavior {
   habitats?: readonly HabitatType[];
@@ -48,6 +53,31 @@ export interface Behavior {
   weight?: number;
   eligible?(context: { selection: Selection; habitat: Habitat; mascot: Mascot }): boolean;
   run(context: BehaviorContext): void | Promise<void>;
+}
+
+export interface ExitContext {
+  readonly selection: Selection;
+  /** Why the mascot leaves: a cancellation reason such as 'pointer', or 'behavior' when the behavior asked for it. */
+  readonly reason: string;
+  readonly signal: AbortSignal;
+  readonly size: MascotSize;
+  /** Wraps the mascot at its current position. Animate its transform, opacity, filter or clip-path. */
+  readonly actor: HTMLElement;
+  /** An empty box over the mascot, the same size, for short-lived decorative elements such as particles. */
+  readonly stage: HTMLElement;
+  /** How far, in CSS pixels, elements may be drawn outside the event's area while the exit runs. */
+  readonly margin: number;
+  /** The engine's random source, so that exits stay deterministic under an injected `random`. */
+  random(): number;
+  pose(name: string): void;
+  animate(target: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): Promise<void>;
+  wait(ms: number): Promise<void>;
+}
+export interface Exit {
+  weight?: number;
+  eligible?(context: { selection: Selection; reason: string }): boolean;
+  /** Must leave the mascot invisible. The engine removes the layer when it settles or after `maxExitDuration`. */
+  run(context: ExitContext): void | Promise<void>;
 }
 
 export type EventOutcome = { status: 'completed' | 'cancelled'; reason?: string } | { status: 'error'; error: unknown };
@@ -65,5 +95,14 @@ export interface EngineOptions {
   respectReducedMotion?: boolean;
   pointerRadius?: number;
   layerIndex?: number;
+  /**
+   * What page scrolling does to active events. 'cancel' (default) ends them. 'follow' keeps each mascot attached
+   * to its habitat while the document scrolls; scrolling inside a nested scroll container still ends the event.
+   */
+  scroll?: 'cancel' | 'follow';
+  /** Cancellation reasons that play a registered exit instead of removing the mascot at once. */
+  exitOn?: readonly string[];
+  /** Upper bound for an exit in milliseconds. Default 1500. */
+  maxExitDuration?: number;
   onError?(error: unknown): void;
 }

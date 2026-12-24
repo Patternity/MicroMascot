@@ -1,4 +1,4 @@
-import { MascotEngine, headingVisitor, peekaboo, runner } from '../dist/index.js';
+import { MascotEngine, dissolve, dive, headingVisitor, peekaboo, pop, retreat, runner } from '../dist/index.js';
 
 const namespace = 'http://www.w3.org/2000/svg';
 function art(document, inner) {
@@ -7,6 +7,10 @@ function art(document, inner) {
   root.innerHTML = inner;
   return root;
 }
+
+const colors = { cat: '#40614b', orbiter: '#ad5738' };
+// The exit being previewed; exit previews never join the random schedule.
+let previewExit = null;
 
 const mascots = {
   cat: {
@@ -34,13 +38,31 @@ function create() {
   const lower = Number(document.querySelector('#lower').value) * 1000;
   const upper = Number(document.querySelector('#upper').value) * 1000;
   engine?.destroy();
-  engine = new MascotEngine({ spawnInterval: [lower, upper], pointerRadius: 12 });
+  const scroll = document.querySelector('#scroll').value;
+  engine = new MascotEngine({ spawnInterval: [lower, upper], pointerRadius: 12, scroll });
   const selected = document.querySelector('#mascot').value;
   engine.registerMascot(selected, mascots[selected]);
   engine.registerBehavior('run', runner());
   engine.registerBehavior('peek', peekaboo());
   engine.registerBehavior('visit', headingVisitor());
-  engine.registerHabitat({ id: 'rail', element: document.querySelector('#rail'), type: 'horizontal-path', behaviors: ['run'] });
+  const color = colors[selected];
+  const exits = { retreat: retreat(), dissolve: dissolve({ color }), dive: dive({ color }), pop: pop({ color }) };
+  for (const [id, exit] of Object.entries(exits)) {
+    engine.registerExit(id, exit);
+    // Preview only: walk to the middle of the rail and leave with this exit.
+    engine.registerBehavior('exit-' + id, {
+      habitats: ['horizontal-path'],
+      eligible: () => previewExit === id,
+      async run({ area, size, move, pose, exit }) {
+        const y = area.height - size.height;
+        pose('run');
+        await move([{ x: -size.width, y }, { x: area.width / 2, y }], { duration: 900, easing: 'ease-out', facing: 'right' });
+        await exit(id);
+      },
+    });
+  }
+  engine.registerHabitat({ id: 'rail', element: document.querySelector('#rail'), type: 'horizontal-path',
+    behaviors: ['run', ...Object.keys(exits).map(id => 'exit-' + id)] });
   engine.registerHabitat({ id: 'hideout', element: document.querySelector('#hideout'), type: 'button-hideout', behaviors: ['peek'] });
   engine.registerHabitat({ id: 'heading', element: document.querySelector('#heading'), type: 'heading', behaviors: ['visit'] });
   announce();
@@ -57,6 +79,16 @@ document.querySelector('#pause').onclick = () => { engine?.pause(); announce('Pa
 document.querySelector('#resume').onclick = () => { engine?.resume(); announce(); };
 document.querySelector('#hideout').onclick = () => { document.querySelector('#control-feedback').textContent = 'Control received the click.'; };
 for (const input of document.querySelectorAll('select,input')) input.addEventListener('change', configure);
+for (const button of document.querySelectorAll('[data-exit]')) {
+  button.onclick = async () => {
+    previewExit = button.dataset.exit;
+    const event = engine?.trigger({ behavior: 'exit-' + previewExit });
+    previewExit = null;
+    if (!event) { announce('No eligible activity. Check visibility and motion settings.'); return; }
+    announce('exit: ' + button.dataset.exit);
+    announce((await event.finished).status);
+  };
+}
 for (const button of document.querySelectorAll('[data-preview]')) {
   button.onclick = async () => {
     const event = engine?.trigger({ behavior: button.dataset.preview });

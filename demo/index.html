@@ -15,6 +15,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .hideout{margin:0 40px .75rem 0;background:#314339;color:white}
 .heading{padding:0;margin:3rem 0 .75rem}
 output{display:block;margin-top:1rem}
+.scroll-room{height:110vh}
 </style>
 <body>
 <header><small>MICROMASCOT · DEVELOPER LAB</small><h1>Small lives, quiet spaces.</h1>
@@ -24,6 +25,7 @@ output{display:block;margin-top:1rem}
 <label>Mascot <select id="mascot"><option value="cat">Sprout cat</option><option value="orbiter">Orbiter</option></select></label>
 <label>Lower delay (s) <input id="lower" type="number" min="1" value="8"></label>
 <label>Upper delay (s) <input id="upper" type="number" min="1" value="20"></label>
+<label>On scroll <select id="scroll"><option value="follow">Follow the page</option><option value="cancel">Cancel</option></select></label>
 <button id="start">Start</button><button id="pause">Pause</button><button id="resume">Resume</button><button id="stop">Stop</button>
 </div>
 <output id="status" role="status">Idle.</output>
@@ -33,6 +35,9 @@ output{display:block;margin-top:1rem}
 <small>BUTTON HIDEOUT</small><button class="hideout" id="hideout">Check control</button><span id="control-feedback"></span>
 <small>HEADING</small><h2 class="heading" id="heading">A heading with an empty upper ledge</h2>
 <div class="habitats"><button data-preview="run">Runner</button><button data-preview="peek">Peekaboo</button><button data-preview="visit">Heading Visitor</button></div>
+<small>EXITS</small>
+<div class="habitats"><button data-exit="retreat">Retreat</button><button data-exit="dissolve">Dissolve</button><button data-exit="dive">Dive</button><button data-exit="pop">Pop</button></div>
 </section>
+<p class="scroll-room">Scroll while a mascot is on screen to compare the two scroll modes.</p>
 <script type="module" src="./lab.js"></script>
 </body></html>

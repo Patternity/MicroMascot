@@ -25,7 +25,12 @@ export const habitatGeometry: Readonly<Record<string, GeometryResolver>> = Objec
   'decorative-region': decorativeRegion,
 });
 
-export function resolveHabitat(habitat: Habitat, size: MascotSize, document: Document): Bounds | undefined {
+/**
+ * Viewport bounds of a habitat's area for a mascot of the given size, or undefined when it cannot host one.
+ * With `withinViewport` false the area may extend past the viewport edges: an event that follows page
+ * scrolling is revalidated this way.
+ */
+export function resolveHabitat(habitat: Habitat, size: MascotSize, document: Document, withinViewport = true): Bounds | undefined {
   const view = document.defaultView;
   const { element } = habitat;
   if (!view || element.ownerDocument !== document || !element.isConnected ||
@@ -33,8 +38,8 @@ export function resolveHabitat(habitat: Habitat, size: MascotSize, document: Doc
   const anchor = element.getBoundingClientRect();
   const width = document.documentElement.clientWidth;
   const height = document.documentElement.clientHeight;
-  if (anchor.right <= 0 || anchor.left >= width || anchor.bottom <= 0 || anchor.top >= height ||
-    anchor.width <= 0 || anchor.height <= 0) return;
+  if (anchor.width <= 0 || anchor.height <= 0) return;
+  if (withinViewport && (anchor.right <= 0 || anchor.left >= width || anchor.bottom <= 0 || anchor.top >= height)) return;
   if (typeof element.checkVisibility === 'function') {
     if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
   } else {
@@ -54,8 +59,8 @@ export function resolveHabitat(habitat: Habitat, size: MascotSize, document: Doc
 
   const resolver = habitat.geometry ?? (Object.hasOwn(habitatGeometry, habitat.type) ? habitatGeometry[habitat.type] : undefined);
   const area = resolver?.(anchor, size);
-  if (!area || !Object.values(area).every(Number.isFinite) || area.width < size.width || area.height < size.height ||
-    area.left < 0 || area.top < 0 || area.left + area.width > width || area.top + area.height > height) return;
+  if (!area || !Object.values(area).every(Number.isFinite) || area.width < size.width || area.height < size.height) return;
+  if (withinViewport && (area.left < 0 || area.top < 0 || area.left + area.width > width || area.top + area.height > height)) return;
   return area;
 }
 

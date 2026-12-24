@@ -1,24 +1,35 @@
 import { resolveHabitat, unchanged } from './geometry.js';
-import { renderEvent } from './motion.js';
-import type { Behavior, Bounds, EngineOptions, EventHandle, EventOutcome, EventRequest, Habitat, Mascot, MascotSize, Selection } from './types.js';
+import { renderEvent, type Rendering } from './motion.js';
+import type {
+  Behavior, Bounds, EngineOptions, EventHandle, EventOutcome, EventRequest, Exit, Habitat, Mascot, MascotSize, Selection,
+} from './types.js';
 
 type Candidate = {
   selection: Selection; habitat: Habitat; mascot: Mascot; behavior: Behavior; bounds: Bounds; size: MascotSize;
 };
 
 type Active = {
-  candidate: Candidate; layer: HTMLElement; finish(outcome: EventOutcome): void;
+  candidate: Candidate; rendering: Rendering; exiting: boolean; exitController?: AbortController;
+  finish(outcome: EventOutcome): void;
 };
+
+const DEFAULT_EXIT_ON = ['pointer', 'geometry', 'scroll', 'cancelled'];
+// These end an event at once even when listed in `exitOn`: the engine is stopping, or motion is no longer allowed.
+const IMMEDIATE = new Set(['stopped', 'paused', 'environment']);
 
 export class MascotEngine {
   private readonly mascots = new Map<string, Mascot>();
   private readonly habitats = new Map<string, Habitat>();
   private readonly behaviors = new Map<string, Behavior>();
+  private readonly exits = new Map<string, Exit>();
   private readonly active = new Set<Active>();
   private readonly interval: readonly [number, number];
   private readonly limit: number;
   private readonly random: () => number;
   private readonly pointerRadius: number;
+  private readonly follow: boolean;
+  private readonly exitOn: ReadonlySet<string>;
+  private readonly maxExitDuration: number;
   private running = false;
   private paused = false;
   private destroyed = false;
@@ -29,20 +40,28 @@ export class MascotEngine {
   private mutations?: MutationObserver;
   private pointer?: { x: number; y: number };
   private lastScroll = -Infinity;
+  private scrollFrame?: number;
   private previous?: Selection;
+  private previousExit?: string;
 
   constructor(private readonly options: EngineOptions = {}) {
     const [min, max] = options.spawnInterval ?? [30000, 180000];
     this.limit = options.maxActiveEvents ?? 1;
     this.pointerRadius = options.pointerRadius ?? 0;
+    this.maxExitDuration = options.maxExitDuration ?? 1500;
     if (!Number.isFinite(min) || !Number.isFinite(max) || min < 16 || max < min || max > 2147483647 ||
       !Number.isSafeInteger(this.limit) || this.limit < 1 ||
       !Number.isFinite(this.pointerRadius) || this.pointerRadius < 0 ||
-      (options.layerIndex !== undefined && !Number.isSafeInteger(options.layerIndex))) {
+      (options.layerIndex !== undefined && !Number.isSafeInteger(options.layerIndex)) ||
+      (options.scroll !== undefined && options.scroll !== 'cancel' && options.scroll !== 'follow') ||
+      (options.exitOn !== undefined && (!Array.isArray(options.exitOn) || options.exitOn.some(reason => typeof reason !== 'string'))) ||
+      !Number.isFinite(this.maxExitDuration) || this.maxExitDuration < 0 || this.maxExitDuration > 2147483647) {
       throw new RangeError('Invalid MicroMascot options');
     }
     this.interval = [min, max];
     this.random = options.random ?? Math.random;
+    this.follow = options.scroll === 'follow';
+    this.exitOn = new Set(options.exitOn ?? DEFAULT_EXIT_ON);
   }
 
   get state() {
@@ -50,7 +69,7 @@ export class MascotEngine {
       status: this.destroyed ? 'destroyed' : this.paused ? 'paused' : this.running ? 'running' : 'stopped',
       active: [...this.active].map(event => ({ ...event.candidate.selection })),
       scheduled: this.timer !== undefined,
-      mascots: this.mascots.size, behaviors: this.behaviors.size, habitats: this.habitats.size,
+      mascots: this.mascots.size, behaviors: this.behaviors.size, habitats: this.habitats.size, exits: this.exits.size,
     } as const;
   }
 
@@ -67,6 +86,11 @@ export class MascotEngine {
     this.register(this.behaviors, id, behavior);
   }
 
+  registerExit(id: string, exit: Exit) {
+    if (exit.weight !== undefined && (!Number.isFinite(exit.weight) || exit.weight <= 0)) throw new RangeError('Invalid exit weight');
+    this.register(this.exits, id, exit);
+  }
+
   registerHabitat(habitat: Habitat) {
     if (!habitat.geometry && !['horizontal-path', 'button-hideout', 'heading', 'decorative-region'].includes(habitat.type)) {
       throw new Error('Custom habitat types require a geometry resolver');
@@ -77,6 +101,8 @@ export class MascotEngine {
   unregisterMascot(id: string) { return this.unregister(this.mascots, 'mascot', id); }
   unregisterBehavior(id: string) { return this.unregister(this.behaviors, 'behavior', id); }
   unregisterHabitat(id: string) { return this.unregister(this.habitats, 'habitat', id); }
+  /** A running exit plays to the end; later exits no longer use this one. */
+  unregisterExit(id: string) { return this.exits.delete(id); }
 
   start() {
     if (this.destroyed || this.running) return;
@@ -115,6 +141,7 @@ export class MascotEngine {
     this.mascots.clear();
     this.behaviors.clear();
     this.habitats.clear();
+    this.exits.clear();
   }
 
   cancelAll(reason = 'cancelled') {
@@ -133,9 +160,7 @@ export class MascotEngine {
       const nonidentical = this.previous ? candidates.filter(({ selection }) =>
         selection.habitat !== this.previous!.habitat || selection.behavior !== this.previous!.behavior) : [];
       const pool = distinct.length ? distinct : nonidentical.length ? nonidentical : candidates;
-      const maximum = pool.reduce((max, candidate) => Math.max(max, candidate.behavior.weight ?? 1), 0);
-      let ticket = this.sample() * pool.reduce((total, candidate) => total + (candidate.behavior.weight ?? 1) / maximum, 0);
-      const selected = pool.find(candidate => (ticket -= (candidate.behavior.weight ?? 1) / maximum) < 0) ?? pool.at(-1)!;
+      const selected = this.weighted(pool, candidate => candidate.behavior.weight);
       return this.execute(selected);
     } catch (error) {
       this.report(error);
@@ -156,6 +181,12 @@ export class MascotEngine {
       if (event.candidate.selection[kind] === id) event.finish({ status: 'cancelled', reason: kind + '-removed' });
     }
     return removed;
+  }
+
+  private weighted<T>(pool: readonly T[], weight: (item: T) => number | undefined) {
+    const maximum = pool.reduce((max, item) => Math.max(max, weight(item) ?? 1), 0);
+    let ticket = this.sample() * pool.reduce((total, item) => total + (weight(item) ?? 1) / maximum, 0);
+    return pool.find(item => (ticket -= (weight(item) ?? 1) / maximum) < 0) ?? pool.at(-1)!;
   }
 
   private candidates(request: EventRequest) {
@@ -186,21 +217,53 @@ export class MascotEngine {
   private execute(candidate: Candidate): EventHandle {
     const { bounds, size, mascot, selection, behavior } = candidate;
     const controller = new AbortController();
-    const rendering = renderEvent(this.document!, bounds, size, mascot, selection, controller.signal, this.options.layerIndex ?? 2);
     let resolve!: (outcome: EventOutcome) => void;
     const finished = new Promise<EventOutcome>(done => { resolve = done; });
-    const event: Active = {
-      candidate, layer: rendering.layer,
+    let event!: Active;
+    const rendering = renderEvent(this.document!, bounds, size, mascot, selection, controller.signal, {
+      layerIndex: this.options.layerIndex ?? 2,
+      follow: this.follow,
+      exit: async name => {
+        if (event.exiting || !this.canExit(event, 'behavior', name)) return;
+        event.exiting = true;
+        event.rendering.halt();
+        await this.playExit(event, 'behavior', name);
+      },
+    });
+    let pending: EventOutcome | undefined;
+    const settle = (outcome: EventOutcome) => {
+      if (!this.active.delete(event)) return;
+      controller.abort();
+      event.exitController?.abort();
+      rendering.dispose();
+      this.observer?.unobserve(candidate.habitat.element);
+      resolve(outcome);
+      if (!this.active.size) {
+        this.stopObservers();
+        if (!this.running || this.paused) this.detach();
+      }
+    };
+    event = {
+      candidate, rendering, exiting: false,
       finish: outcome => {
-        if (!this.active.delete(event)) return;
-        controller.abort();
-        rendering.dispose();
-        this.observer?.unobserve(candidate.habitat.element);
-        resolve(outcome);
-        if (!this.active.size) {
-          this.stopObservers();
-          if (!this.running || this.paused) this.detach();
+        if (!this.active.has(event)) return;
+        const immediate = outcome.status !== 'cancelled' || IMMEDIATE.has(outcome.reason ?? '') ||
+          (outcome.reason ?? '').endsWith('-removed');
+        if (event.exiting) {
+          // An exit is playing: only completion of the behavior or an immediate reason ends it early.
+          if (immediate) settle(pending ?? outcome);
+          return;
         }
+        const reason = outcome.status === 'cancelled' ? outcome.reason ?? 'cancelled' : '';
+        if (!immediate && this.exitOn.has(reason) && this.canExit(event, reason)) {
+          pending = outcome;
+          event.exiting = true;
+          controller.abort();
+          rendering.halt();
+          void this.playExit(event, reason).finally(() => settle(outcome));
+          return;
+        }
+        settle(outcome);
       },
     };
     this.active.add(event);
@@ -215,6 +278,43 @@ export class MascotEngine {
       this.report(error);
     });
     return { selection, finished, cancel: () => event.finish({ status: 'cancelled', reason: 'cancelled' }) };
+  }
+
+  private eligibleExits(selection: Selection, reason: string) {
+    return [...this.exits].filter(([, exit]) => exit.eligible?.({ selection, reason }) !== false);
+  }
+
+  private canExit(event: Active, reason: string, name?: string) {
+    if (!this.exits.size || !this.eligibleEnvironment() || !event.rendering.visible()) return false;
+    const eligible = this.eligibleExits(event.candidate.selection, reason);
+    return name === undefined ? eligible.length > 0 : eligible.some(([id]) => id === name);
+  }
+
+  private async playExit(event: Active, reason: string, name?: string) {
+    const { selection, size } = event.candidate;
+    const eligible = this.eligibleExits(selection, reason).filter(([id]) => name === undefined || id === name);
+    if (!eligible.length) return;
+    const fresh = eligible.filter(([id]) => id !== this.previousExit);
+    const [id, exit] = this.weighted(fresh.length ? fresh : eligible, ([, item]) => item.weight);
+    this.previousExit = id;
+    const controller = new AbortController();
+    event.exitController = controller;
+    const view = this.document!.defaultView!;
+    const margin = Math.ceil(Math.max(size.width, size.height) * 1.5);
+    let timer: number | undefined;
+    try {
+      const context = event.rendering.exitContext(controller.signal, reason, () => this.sample(), margin);
+      await Promise.race([
+        Promise.resolve().then(() => exit.run(context)),
+        new Promise<void>(done => { timer = view.setTimeout(done, this.maxExitDuration); }),
+      ]);
+    } catch (error) {
+      if (!controller.signal.aborted) this.report(error);
+    } finally {
+      if (timer !== undefined) view.clearTimeout(timer);
+      controller.abort();
+      event.rendering.hide();
+    }
   }
 
   private sample() {
@@ -274,6 +374,8 @@ export class MascotEngine {
       view.removeEventListener('pointerout', this.pointerLeft);
     }
     this.reduced?.removeEventListener('change', this.environmentChanged);
+    if (this.scrollFrame !== undefined) view.cancelAnimationFrame(this.scrollFrame);
+    this.scrollFrame = undefined;
     this.stopObservers();
     this.reduced = undefined;
     this.document = undefined;
@@ -289,24 +391,45 @@ export class MascotEngine {
     this.schedule();
   };
 
-  private scrolled = () => {
+  private scrolled = (event: Event) => {
     this.lastScroll = Date.now();
-    this.cancelAll('scroll');
+    if (!this.follow) {
+      this.cancelAll('scroll');
+      return;
+    }
+    // Layers follow the document. A nested scroll container moves its habitats away from their layers.
+    const document = this.document;
+    const target = event.target;
+    if (target === document || target === document?.documentElement || target === document?.body ||
+      target === document?.defaultView?.visualViewport) {
+      // Habitats that do not move with the document (fixed or sticky) part from their layers: check once a frame.
+      if (this.scrollFrame === undefined && document?.defaultView && this.active.size) {
+        this.scrollFrame = document.defaultView.requestAnimationFrame(() => {
+          this.scrollFrame = undefined;
+          if (this.document) this.check('scroll');
+        });
+      }
+      return;
+    }
+    this.check('scroll');
   };
 
-  private revalidate = () => {
+  private revalidate = () => this.check('geometry');
+
+  private check(reason: string) {
     for (const event of [...this.active]) {
-      const { habitat, size, bounds } = event.candidate;
+      if (event.exiting) continue;
+      const { habitat, size } = event.candidate;
       try {
-        if (!unchanged(resolveHabitat(habitat, size, this.document!), bounds)) {
-          event.finish({ status: 'cancelled', reason: 'geometry' });
+        if (!unchanged(resolveHabitat(habitat, size, this.document!, !this.follow), event.rendering.currentBounds())) {
+          event.finish({ status: 'cancelled', reason });
         }
       } catch (error) {
         event.finish({ status: 'error', error });
         this.report(error);
       }
     }
-  };
+  }
 
   private observe(event: Active) {
     const view = this.document!.defaultView!;
@@ -316,7 +439,7 @@ export class MascotEngine {
     }
     if (!this.mutations) {
       this.mutations = new view.MutationObserver(records => {
-        if (records.some(record => ![...this.active].some(active => active.layer.contains(record.target)))) this.revalidate();
+        if (records.some(record => ![...this.active].some(active => active.rendering.layer.contains(record.target)))) this.revalidate();
       });
       this.mutations.observe(this.document!.documentElement, {
         subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'],
@@ -342,7 +465,7 @@ export class MascotEngine {
     if (event.pointerType === 'touch') return;
     this.pointer = { x: event.clientX, y: event.clientY };
     for (const active of [...this.active]) {
-      if (this.isNear(active.candidate.bounds, active.candidate.habitat)) {
+      if (!active.exiting && this.isNear(active.rendering.currentBounds(), active.candidate.habitat)) {
         active.finish({ status: 'cancelled', reason: 'pointer' });
       }
     }

@@ -3,11 +3,11 @@
 A lightweight engine for living web interfaces. It schedules occasional
 SVG visitors in decorative habitats explicitly registered by the application.
 
-## Install the preview package
+## Install
 
-The intended npm identity is `@patternity/micromascot`. The 0.1.0 preview
-is a local tarball. Run `npm pack` in this repository and install that
-file in the consumer until a registry release is approved.
+```bash
+npm install @patternity/micromascot
+```
 
 ```ts
 import { MascotEngine, runner } from '@patternity/micromascot';
@@ -56,6 +56,23 @@ if (rail) {
   have built-in resolvers. Custom habitat types supply `geometry(anchor, size)`.
   Return viewport bounds or undefined. Bounds outside the visible viewport
   or too small for the mascot are skipped.
+- `scroll: 'follow'` keeps active events attached to their habitats while
+  the document scrolls: the layer is placed in document coordinates and
+  moves with the page. Scrolling inside a nested scroll container, or a
+  fixed or sticky habitat that stays put while the page scrolls, still ends
+  the affected event. The default, `'cancel'`, ends every event on
+  scroll as before.
+- Exits replace the abrupt removal of a mascot with a short animation.
+  Register them with `registerExit(id, exit)`; `retreat()`, `dissolve()`,
+  `dive()` and `pop()` are generic exit factories, the last three taking a
+  `color` string or `(selection) => string`. When an event is cancelled
+  for a reason in `exitOn` (default `pointer`, `geometry`, `scroll` and
+  `cancelled`), a random eligible exit plays first, avoiding the previous
+  one when possible, and `finished` resolves after it. A behavior can end
+  with `await context.exit(name?)`. No exit plays when the mascot is not
+  mostly visible, under reduced motion, in a hidden document, or on
+  `stop()`, `pause()` and removed registrations, which still end events
+  at once. `maxExitDuration` (default 1500 ms) bounds every exit.
 - `runner()`, `peekaboo()` and `headingVisitor()` are generic behavior
   factories. A mascot can provide `run`, `walk` and `wave` poses.
   Optional missing poses are ignored. Custom behaviors can require poses,
@@ -72,8 +89,10 @@ viewport listeners are used when available. Chromium is verified.
 Use a normal, untransformed document root for viewport-fixed positioning.
 The application owns the placement and clearance of decorative surfaces.
 
-Each event owns a clipped, inert, pointer-transparent overlay. Scrolling,
-geometry changes, removal, visibility, focus on a registered control and
+Each event owns a clipped, inert, pointer-transparent overlay. While an
+exit plays, its effects may draw up to 1.5 times the mascot size outside
+the area; the overlay still never affects layout. Scrolling (in the
+default mode), geometry changes, removal, visibility, focus on a registered control and
 reduced motion are handled by browser events and active-only observers.
 By default reduced motion disables temporary animation. A nonzero
 `pointerRadius` in CSS pixels avoids starting or cancels an event near a
