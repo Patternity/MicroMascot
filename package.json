@@ -1,6 +1,6 @@
 {
   "name": "@patternity/micromascot",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A lightweight engine for living web interfaces",
   "type": "module",
   "license": "MIT",
