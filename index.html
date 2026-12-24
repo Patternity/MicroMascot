@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MicroMascot — small lives for quiet interfaces</title>
+<meta name="description" content="A lightweight engine that sends SVG visitors into the decorative spaces of a web page: under headings, behind buttons, along dividers. Open source, MIT.">
+<meta property="og:title" content="MicroMascot — small lives for quiet interfaces">
+<meta property="og:description" content="A lightweight engine for living web interfaces. SVG visitors that never block a click, never shift layout and step aside for reduced motion.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27%2340614b%27 d=%27M7 9 6 3l5 4h5l4-4v8a6 6 0 0 1-4 6v3h-2v-3h-3v3H9v-4a5 5 0 0 1-2-7Z%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="landing/landing.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#main">MicroMascot</a>
+    <nav aria-label="Sections">
+      <a class="nav-link" data-habitat="hideout" href="#cast">Cast</a>
+      <a class="nav-link" data-habitat="hideout" href="#behaviors">Behaviors</a>
+      <a class="nav-link" data-habitat="hideout" href="#exits">Exits</a>
+      <a class="nav-link" data-habitat="hideout" href="#install">Install</a>
+      <a class="nav-link" data-habitat="hideout" href="demo/">Lab</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero wrap">
+    <p class="kicker">Open-source engine · MIT · @patternity/micromascot</p>
+    <h1 data-habitat="heading">Small lives in the quiet corners of your interface.</h1>
+    <p class="lead">MicroMascot sends tiny SVG visitors into the decorative spaces you register: above headings, behind buttons, along dividers. They never block a click, never shift layout and step aside when the reader prefers reduced motion.</p>
+    <div class="cta">
+      <a class="button primary" data-habitat="hideout" href="#install">Install from npm</a>
+      <a class="button" data-habitat="hideout" href="demo/">Open the lab</a>
+      <a class="button" data-habitat="hideout" href="https://github.com/Patternity/MicroMascot">Source on GitHub</a>
+    </div>
+    <div class="live" role="group" aria-label="Live cast">
+      <p class="count" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="count">0</span> on screen right now</p>
+      <button type="button" class="button small" id="pause" aria-pressed="false">Pause the cast</button>
+    </div>
+    <p class="calm" id="calm" hidden>Your system asks for reduced motion, so the cast stays backstage.</p>
+    <div class="stage" data-habitat="rail" aria-hidden="true"></div>
+  </section>
+
+  <section class="band" id="cast" aria-labelledby="cast-title">
+    <div class="wrap">
+      <h2 id="cast-title" data-habitat="heading">Meet the cast</h2>
+      <p class="section-lead">Five original mascots for this page. Yours can be anything you can draw as an SVG.</p>
+      <ul class="cards cast" id="cast-cards"></ul>
+    </div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="how-title">
+    <h2 id="how-title" data-habitat="heading">Three registrations, then start</h2>
+    <p class="section-lead">Everything the engine touches is something you registered.</p>
+    <ol class="cards steps">
+      <li class="card" data-habitat="edge"><span class="step">1</span><h3>Mascots</h3><p>A size, optional poses and a function that returns a fresh SVG element.</p></li>
+      <li class="card" data-habitat="edge"><span class="step">2</span><h3>Habitats</h3><p>Elements you choose: a divider, a heading, the side of a button. Nothing else on the page is touched.</p></li>
+      <li class="card" data-habitat="edge"><span class="step">3</span><h3>Behaviors</h3><p>Short scripts of moves, poses and waits. The engine schedules one visit at a time, or as many as you allow.</p></li>
+    </ol>
+  </section>
+
+  <section class="band" id="behaviors" aria-labelledby="behaviors-title">
+    <div class="wrap">
+      <h2 id="behaviors-title" data-habitat="heading">Behaviors</h2>
+      <p class="section-lead">Three come with the engine. The rest of what you see on this page is a few lines of custom code.</p>
+      <div class="table-wrap" data-habitat="edge">
+        <table data-habitat="hideout">
+          <thead><tr><th scope="col">Behavior</th><th scope="col">Habitat</th><th scope="col">What happens</th></tr></thead>
+          <tbody>
+            <tr><td><code>runner()</code></td><td>horizontal path</td><td>Crosses a divider from one side to the other.</td></tr>
+            <tr><td><code>peekaboo()</code></td><td>button hideout</td><td>Slides out from behind a control, waves and hides again.</td></tr>
+            <tr><td><code>headingVisitor()</code></td><td>heading</td><td>Hops onto the empty ledge above a heading, waves, walks on.</td></tr>
+            <tr><td>custom</td><td>any element</td><td>Anything built from <code>place</code>, <code>move</code>, <code>pose</code>, <code>wait</code> and <code>exit</code>, like the peeks over the cards on this page.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap section" id="exits" aria-labelledby="exits-title">
+    <h2 id="exits-title" data-habitat="heading">Exits</h2>
+    <p class="section-lead">A visitor that has to leave early, because the pointer came close or the layout changed, leaves with a short exit instead of vanishing. Behaviors can end with one too.</p>
+    <ul class="cards exits">
+      <li class="card exit-card"><h3>Retreat</h3><p>Runs off into the distance.</p><div class="exit-rail" data-exit="retreat"></div><button type="button" class="button small" data-play="retreat">Play</button></li>
+      <li class="card exit-card"><h3>Dissolve</h3><p>Blurs into rising specks.</p><div class="exit-rail" data-exit="dissolve"></div><button type="button" class="button small" data-play="dissolve">Play</button></li>
+      <li class="card exit-card"><h3>Dive</h3><p>Hops and sinks under the line.</p><div class="exit-rail" data-exit="dive"></div><button type="button" class="button small" data-play="dive">Play</button></li>
+      <li class="card exit-card"><h3>Pop</h3><p>Swells and bursts into droplets.</p><div class="exit-rail" data-exit="pop"></div><button type="button" class="button small" data-play="pop">Play</button></li>
+    </ul>
+  </section>
+
+  <section class="band" aria-labelledby="scroll-title">
+    <div class="wrap split">
+      <div>
+        <h2 id="scroll-title" data-habitat="heading">They scroll with the page</h2>
+        <p>With <code>scroll: 'follow'</code> a visitor stays attached to its habitat while the page moves, so scrolling never interrupts it. The default, <code>'cancel'</code>, ends visits on scroll for pages that prefer stillness.</p>
+        <div class="segmented" role="radiogroup" aria-label="Scroll mode for this page">
+          <button type="button" role="radio" aria-checked="true" data-scroll="follow">Follow</button>
+          <button type="button" role="radio" aria-checked="false" data-scroll="cancel">Cancel</button>
+        </div>
+      </div>
+      <ul class="polite card" data-habitat="edge">
+        <li><strong>Reduced motion</strong> turns the cast off.</li>
+        <li><strong>Pointer radius</strong> keeps visitors away from the cursor.</li>
+        <li><strong>Inert, aria-hidden layers</strong> never take a click or focus.</li>
+        <li><strong>No layout shift</strong>: layers sit over the page, not in it.</li>
+        <li><strong>One timer</strong>, observers only while a visit runs.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap section" id="install" aria-labelledby="install-title">
+    <h2 id="install-title" data-habitat="heading">Install</h2>
+    <pre class="code" data-habitat="edge"><code>npm install @patternity/micromascot</code></pre>
+    <pre class="code" data-habitat="hideout"><code>import { MascotEngine, runner, pop } from '@patternity/micromascot';
+
+const engine = new MascotEngine({ scroll: 'follow', pointerRadius: 24 });
+engine.registerMascot('dot', { width: 14, height: 14, render: drawDot });
+engine.registerBehavior('run', runner());
+engine.registerExit('pop', pop({ color: '#2f7fb5' }));
+engine.registerHabitat({
+  id: 'divider', element: document.querySelector('hr'),
+  type: 'horizontal-path', behaviors: ['run'],
+});
+engine.start();</code></pre>
+    <p class="section-lead">Full API, lifecycle and browser notes are in the <a href="https://github.com/Patternity/MicroMascot#readme">README</a>. Try every behavior and exit one by one in the <a href="demo/">lab</a>.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="rule" data-habitat="rail"></div>
+  <div class="wrap foot-row">
+    <p>MicroMascot by <a href="https://github.com/Patternity">Patternity</a>. MIT license.</p>
+    <p><a href="https://github.com/Patternity/MicroMascot">GitHub</a> · <a href="https://www.npmjs.com/package/@patternity/micromascot">npm</a> · <a href="demo/">Lab</a></p>
+  </div>
+</footer>
+
+<script type="module" src="landing/landing.js"></script>
+</body>
+</html>

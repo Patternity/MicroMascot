@@ -23,9 +23,8 @@ jobs:
       - run: npm test
       - run: |
           mkdir -p site
-          cp -R demo dist site/
-          cp demo/index.html site/index.html
-          sed -i 's|src="./lab.js"|src="./demo/lab.js"|; s|href="./lab.css"|href="./demo/lab.css"|' site/index.html
+          cp -R demo dist landing site/
+          cp index.html site/index.html
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
           path: site

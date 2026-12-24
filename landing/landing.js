@@ -1,0 +1,247 @@
+// The landing page cast. One engine keeps many visitors busy across the page; a second one,
+// never scheduled, plays the exit demonstrations on request.
+import { MascotEngine, dissolve, dive, headingEdge, headingVisitor, peekaboo, pop, retreat } from '../dist/index.js';
+import { cast } from './cast.js';
+
+const CAST = { maxActiveEvents: 7, spawnInterval: [300, 1000], pointerRadius: 26 };
+const SCALE = 1.5; // visitors are drawn larger than the card portraits
+const WALK = .11; // px per ms
+const RUN = .3;
+
+const colors = Object.fromEntries(cast.map(member => [member.id, member.color]));
+const tint = ({ mascot }) => colors[mascot] ?? '#1f2421';
+const exits = () => ({ retreat: retreat(), dissolve: dissolve({ color: tint }), dive: dive({ color: tint }), pop: pop({ color: tint }) });
+
+// Cast cards, drawn with the same factories the engine uses.
+const cards = document.querySelector('#cast-cards');
+for (const member of cast) {
+  const item = document.createElement('li');
+  item.className = 'card';
+  item.dataset.habitat = 'edge';
+  const figure = member.mascot.render(document);
+  figure.setAttribute('aria-hidden', 'true');
+  const name = document.createElement('h3');
+  name.textContent = member.name;
+  const blurb = document.createElement('p');
+  blurb.textContent = member.blurb;
+  item.append(figure, name, blurb);
+  cards.append(item);
+}
+
+// Geometry: rails leave room above a line for hops; edges are the strip just above an element,
+// so a visitor rising from the bottom of the strip seems to come from behind it.
+const rail = (anchor, size) => {
+  const height = Math.round(size.height * 1.8);
+  return { left: anchor.left, top: anchor.top - height, width: anchor.width, height: height + 1 };
+};
+const edge = (anchor, size) => {
+  const inset = Math.min(24, anchor.width * .1);
+  return { left: anchor.left + inset, top: anchor.top - size.height, width: anchor.width - inset * 2, height: size.height };
+};
+// The ledge above a heading, kept clear of the text of the element right before it.
+const clearHeading = element => (anchor, size) => {
+  const area = headingEdge(anchor, size);
+  const before = element.previousElementSibling;
+  if (!area || !before) return area;
+  const range = document.createRange();
+  range.selectNodeContents(before);
+  const text = range.getBoundingClientRect();
+  if (!text.width || text.bottom <= area.top) return area;
+  const left = Math.max(area.left, text.right + 16);
+  const width = area.left + area.width - left;
+  return width >= size.width * 4 ? { ...area, left, width } : undefined;
+};
+
+// Behaviors.
+const side = () => Math.random() < .5 ? 'right' : 'left';
+const ends = (area, size, facing) => facing === 'right' ? [-size.width, area.width] : [area.width, -size.width];
+
+function dash() {
+  return {
+    habitats: ['horizontal-path'],
+    async run({ area, size, move, pose }) {
+      const y = area.height - size.height;
+      const facing = side();
+      const [from, to] = ends(area, size, facing);
+      pose('run');
+      await move([{ x: from, y }, { x: to, y }], { duration: Math.abs(to - from) / RUN, facing });
+    },
+  };
+}
+
+function stroll({ exitChance = .45 } = {}) {
+  return {
+    habitats: ['horizontal-path'],
+    async run({ area, size, move, pose, wait, exit }) {
+      const y = area.height - size.height;
+      const facing = side();
+      const [from, to] = ends(area, size, facing);
+      const stop = Math.round(area.width * (.25 + Math.random() * .5));
+      pose('walk');
+      await move([{ x: from, y }, { x: stop, y }], { duration: Math.abs(stop - from) / WALK, facing });
+      pose('wave');
+      await wait(700);
+      if (Math.random() < exitChance) {
+        await exit();
+        return;
+      }
+      pose('walk');
+      await move([{ x: stop, y }, { x: to, y }], { duration: Math.abs(to - stop) / WALK, facing });
+    },
+  };
+}
+
+function hop() {
+  return {
+    habitats: ['horizontal-path'],
+    async run({ area, size, move, pose }) {
+      const floor = area.height - size.height;
+      const peak = Math.max(0, floor - size.height * .9);
+      const facing = side();
+      const [from, to] = ends(area, size, facing);
+      const hops = Math.max(2, Math.round(Math.abs(to - from) / (size.width * 1.7)));
+      const points = [];
+      for (let i = 0; i <= hops * 6; i++) {
+        const t = i / (hops * 6);
+        points.push({ x: from + (to - from) * t, y: floor - (floor - peak) * Math.abs(Math.sin(Math.PI * hops * t)) });
+      }
+      pose('run');
+      await move(points, { duration: Math.abs(to - from) / (RUN * .8), facing });
+    },
+  };
+}
+
+function peekOver({ hold = 900 } = {}) {
+  return {
+    habitats: ['edge'],
+    async run({ area, size, move, pose, wait }) {
+      const facing = side();
+      const x = Math.round(Math.random() * (area.width - size.width));
+      const shown = Math.round(area.height - size.height * .8);
+      const glance = Math.min(area.width - size.width, Math.max(0, x + (facing === 'right' ? 1 : -1) * size.width));
+      await move([{ x, y: area.height }, { x, y: shown }], { duration: 380, easing: 'ease-out', facing });
+      pose('wave');
+      await wait(hold);
+      pose('walk');
+      await move([{ x, y: shown }, { x: glance, y: shown }], { duration: 480, easing: 'ease-in-out', facing });
+      await wait(250);
+      await move([{ x: glance, y: shown }, { x: glance, y: area.height }], { duration: 320, easing: 'ease-in', facing });
+    },
+  };
+}
+
+function showcase(name) {
+  return {
+    habitats: ['horizontal-path'],
+    async run({ area, size, move, pose, wait, exit }) {
+      const y = area.height - size.height;
+      const stop = Math.round((area.width - size.width) / 2);
+      pose('walk');
+      await move([{ x: -size.width, y }, { x: stop, y }], { duration: (stop + size.width) / WALK, facing: 'right' });
+      pose('wave');
+      await wait(500);
+      await exit(name);
+    },
+  };
+}
+
+const all = selector => [...document.querySelectorAll(selector)];
+
+function createCast(scroll) {
+  const engine = new MascotEngine({ ...CAST, scroll });
+  for (const member of cast) engine.registerMascot(member.id, { ...member.mascot, scale: SCALE });
+  for (const [id, exit] of Object.entries(exits())) engine.registerExit(id, exit);
+  engine.registerBehavior('dash', dash());
+  engine.registerBehavior('stroll', { ...stroll(), weight: 2 });
+  engine.registerBehavior('hop', hop());
+  engine.registerBehavior('peek-over', { ...peekOver(), weight: 2 });
+  engine.registerBehavior('peekaboo', peekaboo());
+  engine.registerBehavior('visit', { ...headingVisitor(), weight: 2 });
+  all('[data-habitat="rail"]').forEach((element, index) => engine.registerHabitat({
+    id: `rail-${index}`, element, type: 'horizontal-path', geometry: rail, behaviors: ['dash', 'stroll', 'hop'],
+  }));
+  all('[data-habitat="edge"]').forEach((element, index) => engine.registerHabitat({
+    id: `edge-${index}`, element, type: 'edge', geometry: edge, behaviors: ['peek-over'],
+  }));
+  all('[data-habitat="hideout"]').forEach((element, index) => engine.registerHabitat({
+    id: `hideout-${index}`, element, type: 'button-hideout', behaviors: ['peekaboo'],
+  }));
+  all('[data-habitat="heading"]').forEach((element, index) => engine.registerHabitat({
+    id: `heading-${index}`, element, type: 'heading', geometry: clearHeading(element), behaviors: ['visit'],
+  }));
+  return engine;
+}
+
+function createShowcase(scroll) {
+  const engine = new MascotEngine({ scroll, maxActiveEvents: 4, pointerRadius: 0 });
+  for (const member of cast) engine.registerMascot(member.id, { ...member.mascot, scale: SCALE });
+  for (const [id, exit] of Object.entries(exits())) engine.registerExit(id, exit);
+  for (const element of all('[data-exit]')) {
+    const name = element.dataset.exit;
+    engine.registerBehavior(`show-${name}`, showcase(name));
+    engine.registerHabitat({ id: `exit-${name}`, element, type: 'horizontal-path', geometry: rail, behaviors: [`show-${name}`] });
+  }
+  return engine;
+}
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const pauseButton = document.querySelector('#pause');
+const count = document.querySelector('#count');
+let mode = 'follow';
+let paused = false;
+let ambient;
+let exhibit;
+
+function build() {
+  ambient?.destroy();
+  exhibit?.destroy();
+  ambient = createCast(mode);
+  exhibit = createShowcase(mode);
+  if (!paused) ambient.start();
+}
+
+function setPaused(value) {
+  paused = value;
+  pauseButton.setAttribute('aria-pressed', String(paused));
+  pauseButton.textContent = paused ? 'Resume the cast' : 'Pause the cast';
+  if (paused) ambient.stop();
+  else ambient.start();
+}
+
+pauseButton.addEventListener('click', () => setPaused(!paused));
+
+for (const button of all('[data-scroll]')) {
+  button.addEventListener('click', () => {
+    mode = button.dataset.scroll;
+    for (const other of all('[data-scroll]')) other.setAttribute('aria-checked', String(other === button));
+    build();
+  });
+}
+
+for (const button of all('[data-play]')) {
+  button.addEventListener('click', () => {
+    const name = button.dataset.play;
+    const member = cast[Math.floor(Math.random() * cast.length)].id;
+    exhibit.trigger({ habitat: `exit-${name}`, behavior: `show-${name}`, mascot: member });
+  });
+}
+
+function showCalm() {
+  document.querySelector('#calm').hidden = !reduced.matches;
+}
+reduced.addEventListener('change', showCalm);
+showCalm();
+
+// Update the live count only when it changes, to keep DOM mutations rare.
+setInterval(() => {
+  const value = String(ambient.state.active.length + exhibit.state.active.length);
+  if (count.textContent !== value) count.textContent = value;
+}, 250);
+
+build();
+window.addEventListener('pagehide', event => {
+  if (event.persisted) return;
+  ambient.destroy();
+  exhibit.destroy();
+});
+window.addEventListener('pageshow', event => { if (event.persisted) build(); });
