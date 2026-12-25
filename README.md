@@ -12,8 +12,8 @@ along dividers, hop onto headings and peek out from behind buttons. An
 **Ebik** is one character, **Ebiks** are many, and MicroMascot Engine is the
 open-source runtime behind them.
 
-- [Meet the Ebiks](https://patternity.dev/MicroMascot/) and try the
-  [lab](https://patternity.dev/MicroMascot/demo/)
+- [Meet the Ebiks](https://ebiks.day/) and try the
+  [lab](https://ebiks.day/demo/)
 - [Add an Ebik to your website](#install)
 - [MicroMascot Engine documentation](#micromascot-engine)
 - npm: [`@patternity/micromascot`](https://www.npmjs.com/package/@patternity/micromascot)
