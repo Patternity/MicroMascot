@@ -1,14 +1,52 @@
 # Changelog
 
-## 0.2.0 — Unreleased
+## [0.2.1](https://github.com/Patternity/MicroMascot/releases/tag/v0.2.1) · 2026-12-29
 
-- `scroll: 'follow'` keeps mascots attached to their habitats while the page scrolls.
-- Exits: `registerExit`, `unregisterExit`, `exitOn`, `maxExitDuration` and `BehaviorContext.exit()`.
-- Retreat, Dissolve, Dive and Pop exit factories.
-- The lab compares both scroll modes and previews every exit.
+One check per exit. If it throws,<br>
+`onError` hears. The curtains close.<br>
+On cancellation, let the last act play.<br>
+On `stop()`, clear its clock straight away.
 
-## 0.1.0 — Unreleased
+Bad delays? The old clock ticks along.<br>
+A guest may finish while the clock runs on.<br>
+The lab now gives each one a line.<br>
+One tells the story, one keeps time.
 
-- Explicit mascot, behavior and habitat registries.
-- Episodic scheduling, cancellable SVG rendering and browser lifecycle awareness.
-- Runner, Peekaboo and Heading Visitor.
+The arrows choose the way we scroll.<br>
+One Tab moves past the whole control.<br>
+Our [review](MICROMASCOT_REPORT.md) is in verse, the comments too.<br>
+Even the bugs have a rhyme or two.
+
+## [0.2.0](https://www.npmjs.com/package/@patternity/micromascot/v/0.2.0) · 2026-12-24
+
+With `scroll: 'follow'`, down we go.<br>
+The line I sit on takes me too.<br>
+With `'cancel'`, the default, one scroll<br>
+will end my visit here with you.
+
+| Four new exits | Last seen |
+| --- | --- |
+| `retreat()` | A runner shrinking in the sun, |
+| `dissolve()` | a dozen specks where there was one, |
+| `dive()` | two rings upon a line of ink, |
+| `pop()` | a shower over in a blink. |
+
+`registerExit` puts a name in play.<br>
+`unregisterExit` takes that name away.<br>
+`exitOn` picks the reasons. `maxExitDuration` sets the time.<br>
+`BehaviorContext.exit()` can end the act mid-climb.
+
+Both scroll modes, every way to go,<br>
+are in the [lab](https://ebiks.day/demo/) for one small show.
+
+## [0.1.0](https://www.npmjs.com/package/@patternity/micromascot/v/0.1.0) · 2026-12-21
+
+A guest, a place, a trick to do.<br>
+Three registries filled in by you.<br>
+One timer calls a passing SVG.<br>
+Cancel the visit and the page is free.
+
+Runner crossed the first thin line.<br>
+Peekaboo waved from a button’s side.<br>
+Heading Visitor found a ledge<br>
+above the letters, on the edge.

@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- Source of brand/og.png (1200×630). Render it with `npm run brand` after changing the brand or the cast. -->
+<!-- A change of cast, a change of face?
+     Let `npm run brand` put brand/og.png (1200×630) in place. -->
 <html lang="en"><head><meta charset="utf-8">
 <style>
 @font-face { font-family: Fredoka; src: url(fredoka-latin-wght-normal.woff2) format("woff2"); font-weight: 300 700; }
@@ -21,15 +22,17 @@ p { position: absolute; left: 64px; top: 346px; width: 610px; margin: 0; }
 </style></head>
 <body>
 <div class="brand"><span id="mark"></span>Ebiks</div>
-<h1>Tiny companions<br>for your digital day.</h1>
-<p>Little characters that live on web pages: they stroll, hop and peek around.</p>
+<h1>Your page.<br>Our stage.</h1>
+<p>We’re Ebiks. Every line you see<br>could be a tightrope built for three.</p>
 <div class="card"><i style="width:88%"></i><i style="width:64%"></i><i style="width:76%"></i></div>
 <div class="ground"><span class="domain">ebiks.day</span><span class="by">by Patternity</span></div>
 <script type="module">
 import { cast } from '../landing/cast.js';
-// The mark sits on a light tile here, because its own yellow is the background.
+// Yellow on yellow would vanish from sight.
+// Give the mark a tile of white.
 document.querySelector('#mark').innerHTML = (await (await fetch('mark.svg')).text()).replace('#ffd143', '#fffdf7');
-// Sprout and Finch stand on the card, Bolt peeks from behind it, Drop and Orbiter walk the ground line.
+// Sprout and Finch stand up on high.
+// Below, Drop walks with Orbiter by.
 const places = {
   sprout: { left: 770, top: 89, size: 130 }, finch: { left: 985, top: 97, size: 106 },
   drop: { left: 772, top: 407, size: 124 }, orbiter: { left: 978, top: 390, size: 148 },
@@ -43,7 +46,8 @@ for (const { id, mascot } of cast) {
   figure.append(mascot.render(document));
   document.body.append(figure);
 }
-// Bolt leans out from the left side of the card.
+// One more face, a sliver left.
+// There’s Bolt, peeking through the cleft.
 const bolt = document.createElement('div');
 bolt.className = 'ebik behind';
 bolt.style.cssText = 'left:682px;top:226px;width:76px;height:120px';

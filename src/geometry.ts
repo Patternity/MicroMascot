@@ -26,9 +26,10 @@ export const habitatGeometry: Readonly<Record<string, GeometryResolver>> = Objec
 });
 
 /**
- * Viewport bounds of a habitat's area for a mascot of the given size, or undefined when it cannot host one.
- * With `withinViewport` false the area may extend past the viewport edges: an event that follows page
- * scrolling is revalidated this way.
+ * Measure the stage in viewport space.
+ * Return `undefined` if the guest has no place.
+ * With `withinViewport` false, a guest may stray
+ * beyond the frame as the page rolls away.
  */
 export function resolveHabitat(habitat: Habitat, size: MascotSize, document: Document, withinViewport = true): Bounds | undefined {
   const view = document.defaultView;

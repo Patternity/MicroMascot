@@ -14,7 +14,8 @@ type Active = {
 };
 
 const DEFAULT_EXIT_ON = ['pointer', 'geometry', 'scroll', 'cancelled'];
-// These end an event at once even when listed in `exitOn`: the engine is stopping, or motion is no longer allowed.
+// Stop, pause, or motion withdrawn?
+// End at once, whatever’s in `exitOn`.
 const IMMEDIATE = new Set(['stopped', 'paused', 'environment']);
 
 export class MascotEngine {
@@ -101,7 +102,7 @@ export class MascotEngine {
   unregisterMascot(id: string) { return this.unregister(this.mascots, 'mascot', id); }
   unregisterBehavior(id: string) { return this.unregister(this.behaviors, 'behavior', id); }
   unregisterHabitat(id: string) { return this.unregister(this.habitats, 'habitat', id); }
-  /** A running exit plays to the end; later exits no longer use this one. */
+  /** Let the current exit play. Strike its name from future shows. */
   unregisterExit(id: string) { return this.exits.delete(id); }
 
   start() {
@@ -224,10 +225,12 @@ export class MascotEngine {
       layerIndex: this.options.layerIndex ?? 2,
       follow: this.follow,
       exit: async name => {
-        if (event.exiting || !this.canExit(event, 'behavior', name)) return;
+        if (event.exiting) return;
+        const exit = this.selectExit(event, 'behavior', name);
+        if (!exit) return;
         event.exiting = true;
         event.rendering.halt();
-        await this.playExit(event, 'behavior', name);
+        await this.playExit(event, 'behavior', exit);
       },
     });
     let pending: EventOutcome | undefined;
@@ -250,17 +253,19 @@ export class MascotEngine {
         const immediate = outcome.status !== 'cancelled' || IMMEDIATE.has(outcome.reason ?? '') ||
           (outcome.reason ?? '').endsWith('-removed');
         if (event.exiting) {
-          // An exit is playing: only completion of the behavior or an immediate reason ends it early.
+          // Once the last act’s under way, let later cancels wait.
+          // A finished run or urgent stop can still bring down the gate.
           if (immediate) settle(pending ?? outcome);
           return;
         }
         const reason = outcome.status === 'cancelled' ? outcome.reason ?? 'cancelled' : '';
-        if (!immediate && this.exitOn.has(reason) && this.canExit(event, reason)) {
+        const exit = !immediate && this.exitOn.has(reason) && this.selectExit(event, reason);
+        if (exit) {
           pending = outcome;
           event.exiting = true;
           controller.abort();
           rendering.halt();
-          void this.playExit(event, reason).finally(() => settle(outcome));
+          void this.playExit(event, reason, exit).finally(() => settle(outcome));
           return;
         }
         settle(outcome);
@@ -272,7 +277,9 @@ export class MascotEngine {
     void Promise.resolve().then(() => {
       controller.signal.throwIfAborted();
       return behavior.run(rendering.context);
-    }).then(() => event.finish({ status: 'completed' }), error => {
+    }).then(() => {
+      if (!controller.signal.aborted) event.finish({ status: 'completed' });
+    }, error => {
       if (controller.signal.aborted) return;
       event.finish({ status: 'error', error });
       this.report(error);
@@ -280,38 +287,42 @@ export class MascotEngine {
     return { selection, finished, cancel: () => event.finish({ status: 'cancelled', reason: 'cancelled' }) };
   }
 
-  private eligibleExits(selection: Selection, reason: string) {
-    return [...this.exits].filter(([, exit]) => exit.eligible?.({ selection, reason }) !== false);
+  private selectExit(event: Active, reason: string, name?: string): Exit | undefined {
+    if (!this.exits.size || !this.eligibleEnvironment() || !event.rendering.visible()) return;
+    const { selection } = event.candidate;
+    try {
+      const eligible = [...this.exits].filter(([id, exit]) =>
+        (name === undefined || name === id) && exit.eligible?.({ selection, reason }) !== false);
+      if (!eligible.length) return;
+      const fresh = eligible.filter(([id]) => id !== this.previousExit);
+      const [id, exit] = this.weighted(fresh.length ? fresh : eligible, ([, item]) => item.weight);
+      this.previousExit = id;
+      return exit;
+    } catch (error) {
+      this.report(error);
+    }
   }
 
-  private canExit(event: Active, reason: string, name?: string) {
-    if (!this.exits.size || !this.eligibleEnvironment() || !event.rendering.visible()) return false;
-    const eligible = this.eligibleExits(event.candidate.selection, reason);
-    return name === undefined ? eligible.length > 0 : eligible.some(([id]) => id === name);
-  }
-
-  private async playExit(event: Active, reason: string, name?: string) {
-    const { selection, size } = event.candidate;
-    const eligible = this.eligibleExits(selection, reason).filter(([id]) => name === undefined || id === name);
-    if (!eligible.length) return;
-    const fresh = eligible.filter(([id]) => id !== this.previousExit);
-    const [id, exit] = this.weighted(fresh.length ? fresh : eligible, ([, item]) => item.weight);
-    this.previousExit = id;
+  private async playExit(event: Active, reason: string, exit: Exit) {
+    if (!this.active.has(event)) return;
+    const { size } = event.candidate;
     const controller = new AbortController();
     event.exitController = controller;
     const view = this.document!.defaultView!;
     const margin = Math.ceil(Math.max(size.width, size.height) * 1.5);
-    let timer: number | undefined;
     try {
       const context = event.rendering.exitContext(controller.signal, reason, () => this.sample(), margin);
-      await Promise.race([
-        Promise.resolve().then(() => exit.run(context)),
-        new Promise<void>(done => { timer = view.setTimeout(done, this.maxExitDuration); }),
-      ]);
+      const deadline = new Promise<void>(done => {
+        const timer = view.setTimeout(done, this.maxExitDuration);
+        controller.signal.addEventListener('abort', () => {
+          view.clearTimeout(timer);
+          done();
+        }, { once: true });
+      });
+      await Promise.race([Promise.resolve().then(() => exit.run(context)), deadline]);
     } catch (error) {
       if (!controller.signal.aborted) this.report(error);
     } finally {
-      if (timer !== undefined) view.clearTimeout(timer);
       controller.abort();
       event.rendering.hide();
     }
@@ -397,12 +408,14 @@ export class MascotEngine {
       this.cancelAll('scroll');
       return;
     }
-    // Layers follow the document. A nested scroll container moves its habitats away from their layers.
+    // The layer rides the page. A scroll inside
+    // a nested box can take the perch along for its own ride.
     const document = this.document;
     const target = event.target;
     if (target === document || target === document?.documentElement || target === document?.body ||
       target === document?.defaultView?.visualViewport) {
-      // Habitats that do not move with the document (fixed or sticky) part from their layers: check once a frame.
+      // Fixed or sticky, a perch may stay
+      // while its layer moves away. Check once a frame.
       if (this.scrollFrame === undefined && document?.defaultView && this.active.size) {
         this.scrollFrame = document.defaultView.requestAnimationFrame(() => {
           this.scrollFrame = undefined;
@@ -476,6 +489,6 @@ export class MascotEngine {
   };
 
   private report(error: unknown) {
-    try { this.options.onError?.(error); } catch { /* Reporting cannot interrupt cleanup. */ }
+    try { this.options.onError?.(error); } catch { /* If the handler trips, cleanup never skips. */ }
   }
 }

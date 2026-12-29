@@ -1,6 +1,8 @@
 name: Build and publish
-# Tests the engine and builds the Ebiks site on every pull request and push. Pull requests get the
-# built site as a downloadable artifact; pushes to main publish it to GitHub Pages.
+# Test the engine, build the show.
+# Pull requests get a site to download.
+# Push to main and off we go
+# to GitHub Pages.
 on:
   push:
     branches: [main]
@@ -9,7 +11,8 @@ on:
   workflow_dispatch:
 permissions: {}
 concurrency:
-  # One publish at a time; a newer push to the same pull request replaces the older build.
+  # Publish one at a time. For a PR, let the newest take the stage
+  # and cancel the older build of the very same page.
   group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || 'pages' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:

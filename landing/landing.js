@@ -1,18 +1,22 @@
-// The Ebiks of the landing page. One MicroMascot Engine keeps many of them busy across the page; a second one,
-// never scheduled, plays greetings and exit demonstrations on request.
+// One engine calls the cast to play.
+// The other sleeps until you say
+// hello, or ask to see us go.
 import { MascotEngine, dissolve, dive, headingEdge, headingVisitor, peekaboo, pop, retreat } from '../dist/index.js';
 import { cast } from './cast.js';
 
 const CAST = { maxActiveEvents: 7, spawnInterval: [300, 1000], pointerRadius: 26 };
-const SCALE = 1.5; // visitors are drawn larger than the card portraits
-const WALK = .11; // px per ms
+// Scale the drawing for the show.
+// In px per ms, how fast should footsteps go?
+const SCALE = 1.5;
+const WALK = .11;
 const RUN = .3;
 
 const colors = Object.fromEntries(cast.map(member => [member.id, member.color]));
 const tint = ({ mascot }) => colors[mascot] ?? '#1f2421';
 const exits = () => ({ retreat: retreat(), dissolve: dissolve({ color: tint }), dive: dive({ color: tint }), pop: pop({ color: tint }) });
 
-// Cast cards, drawn with the same factories the engine uses.
+// The hand that draws each face you see
+// draws every passing SVG.
 const cards = document.querySelector('#cast-cards');
 for (const member of cast) {
   const item = document.createElement('li');
@@ -35,8 +39,10 @@ for (const member of cast) {
   cards.append(item);
 }
 
-// Geometry: rails leave room above a line for hops; edges are the strip just above an element,
-// so a visitor rising from the bottom of the strip seems to come from behind it.
+// Over the rail, leave room to leap.
+// Along the edge, a strip one mascot deep.
+// Rise from its floor and seem to peek
+// from behind the card, one whisker, then one cheek.
 const rail = (anchor, size) => {
   const height = Math.round(size.height * 1.8);
   return { left: anchor.left, top: anchor.top - height, width: anchor.width, height: height + 1 };
@@ -45,7 +51,8 @@ const edge = (anchor, size) => {
   const inset = Math.min(24, anchor.width * .1);
   return { left: anchor.left + inset, top: anchor.top - size.height, width: anchor.width - inset * 2, height: size.height };
 };
-// The ledge above a heading, kept clear of the text of the element right before it.
+// Where the previous line would meet our feet,
+// shorten the ledge or skip the beat.
 const clearHeading = element => (anchor, size) => {
   const area = headingEdge(anchor, size);
   const before = element.previousElementSibling;
@@ -59,7 +66,8 @@ const clearHeading = element => (anchor, size) => {
   return width >= size.width * 4 ? { ...area, left, width } : undefined;
 };
 
-// Behaviors.
+// A dash, a stroll, a hop, a peek.
+// Which side shall see the first small beak?
 const side = () => Math.random() < .5 ? 'right' : 'left';
 const ends = (area, size, facing) => facing === 'right' ? [-size.width, area.width] : [area.width, -size.width];
 
@@ -190,7 +198,8 @@ function createShowcase(scroll) {
   }
   engine.registerBehavior('greet', peekOver({ hold: 1200 }));
   for (const element of all('[data-card]')) {
-    // The button that asks for the greeting is inside the card and keeps the focus.
+    // The button in the card keeps focus when you say hello.
+    // Allow the guest to greet you without making focus go.
     engine.registerHabitat({ id: `card-${element.dataset.card}`, element, type: 'edge', geometry: edge, behaviors: ['greet'], avoidFocus: false });
   }
   return engine;
@@ -199,12 +208,13 @@ function createShowcase(scroll) {
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const pauseButton = document.querySelector('#pause');
 const count = document.querySelector('#count');
-let mode = 'follow';
+const scrollModes = document.querySelector('.segmented');
 let paused = false;
 let ambient;
 let exhibit;
 
 function build() {
+  const mode = scrollModes.querySelector('input:checked').value;
   ambient?.destroy();
   exhibit?.destroy();
   ambient = createCast(mode);
@@ -222,13 +232,7 @@ function setPaused(value) {
 
 pauseButton.addEventListener('click', () => setPaused(!paused));
 
-for (const button of all('[data-scroll]')) {
-  button.addEventListener('click', () => {
-    mode = button.dataset.scroll;
-    for (const other of all('[data-scroll]')) other.setAttribute('aria-checked', String(other === button));
-    build();
-  });
-}
+scrollModes.addEventListener('change', build);
 
 for (const button of all('[data-play]')) {
   button.addEventListener('click', () => {
@@ -243,8 +247,8 @@ for (const button of all('[data-hello]')) {
   button.addEventListener('click', () => {
     const { id, name } = cast.find(member => member.id === button.dataset.hello);
     const visit = exhibit.trigger({ habitat: `card-${id}`, behavior: 'greet', mascot: id });
-    if (visit) helloStatus.textContent = `${name} says hi from the top of the card.`;
-    else if (reduced.matches) helloStatus.textContent = `${name} stays backstage while your system asks for reduced motion.`;
+    if (visit) helloStatus.textContent = `${name} says hi from way up high!`;
+    else if (reduced.matches) helloStatus.textContent = `Reduced motion is on today. ${name} sends a written wave your way.`;
   });
 }
 
@@ -254,7 +258,8 @@ function showCalm() {
 reduced.addEventListener('change', showCalm);
 showCalm();
 
-// Update the live count only when it changes, to keep DOM mutations rare.
+// When numbers match, leave well alone.
+// Spare the DOM a change to what’s already shown.
 setInterval(() => {
   const value = String(ambient.state.active.length + exhibit.state.active.length);
   if (count.textContent !== value) count.textContent = value;
