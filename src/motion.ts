@@ -2,9 +2,9 @@ import type { BehaviorContext, Bounds, ExitContext, Mascot, MascotSize, Point, S
 
 export interface RenderOptions {
   layerIndex: number;
-  /** Place the layer in document coordinates so that it scrolls with the page instead of staying viewport-fixed. */
+  /** Use document coordinates to set the stage. The layer travels with the page. */
   follow: boolean;
-  /** Called by `BehaviorContext.exit`. */
+  /** `BehaviorContext.exit` calls here when it’s time to disappear. */
   exit(name?: string): Promise<void>;
 }
 
@@ -25,7 +25,9 @@ export function renderEvent(
     left: bounds.left + (options.follow ? view.scrollX : 0) + 'px', top: bounds.top + (options.follow ? view.scrollY : 0) + 'px',
   });
 
-  // layer > mover (motion) > actor (exit effects) > figure (facing and poses)
+  // The layer clips, the mover goes.
+  // The actor takes the final bow.
+  // The figure turns and holds a pose.
   const mover = document.createElement('div');
   const actor = document.createElement('div');
   const figure = mascot.render(document);
@@ -118,13 +120,13 @@ export function renderEvent(
     },
   };
 
-  /** Current viewport bounds of the layer. */
+  /** Where does the layer sit in view? Its viewport bounds, measured anew. */
   function currentBounds(): Bounds {
     const { left, top, width, height } = layer.getBoundingClientRect();
     return { left, top, width, height };
   }
 
-  /** Stops movement where the mascot is now, keeping the current pose, and rejects pending waits. */
+  /** Freeze the step and hold the pose. Reject each wait as the curtains close. */
   function halt() {
     if (moves.size) {
       const frozen = view.getComputedStyle(mover).transform;
@@ -135,7 +137,7 @@ export function renderEvent(
     rejectTimers(signal.reason ?? new DOMException('Activity finished', 'AbortError'));
   }
 
-  /** Whether at least half of the mascot is shown inside its area. */
+  /** Half or more within the frame? There’s room to play the exit game. */
   function visible() {
     if (mover.style.visibility !== 'visible') return false;
     const box = mover.getBoundingClientRect();
@@ -146,7 +148,8 @@ export function renderEvent(
   }
 
   function exitContext(exitSignal: AbortSignal, reason: string, random: () => number, margin: number): ExitContext {
-    // Let short-lived effects draw outside the area, up to the margin, without affecting page layout.
+    // Give the sparks a margin past the edge to fly.
+    // The lines below stay put as they go by.
     Object.assign(layer.style, { overflow: 'clip', overflowClipMargin: margin + 'px' });
     const stage = document.createElement('div');
     Object.assign(stage.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
@@ -186,7 +189,8 @@ export function renderEvent(
 
   document.body.append(layer);
   if (options.follow) {
-    // Correct for a positioned or offset body so that the layer starts exactly over its area.
+    // If the body shifts the stage to start,
+    // undo the offset keeping layer and perch apart.
     const placed = layer.getBoundingClientRect();
     if (Math.abs(placed.left - bounds.left) >= .5) layer.style.left = parseFloat(layer.style.left) + bounds.left - placed.left + 'px';
     if (Math.abs(placed.top - bounds.top) >= .5) layer.style.top = parseFloat(layer.style.top) + bounds.top - placed.top + 'px';

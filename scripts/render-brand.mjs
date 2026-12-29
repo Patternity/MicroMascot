@@ -1,5 +1,5 @@
-// Renders the committed brand images from their sources with the Playwright Chromium.
-// Usage: npm run brand
+// `npm run brand` puts Playwright in the front row.
+// Chromium captures the icons and a card for the show.
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
@@ -24,7 +24,8 @@ try {
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: path.join(root, 'brand/og.png') });
   const mark = await readFile(path.join(root, 'brand/mark.svg'), 'utf8');
-  // Touch icons are masked by the system, so this one has square corners.
+  // Leave every corner square and wide.
+  // The system cuts the curve outside.
   const square = mark.replace('rx="15"', '').replace(/<path d="M0 48[^>]*>/, '<path d="M0 48h64v16H0Z" fill="#1f2421"/>');
   for (const [name, size, svg] of [['favicon-32.png', 32, mark], ['apple-touch-icon.png', 180, square]]) {
     await page.setViewportSize({ width: size, height: size });

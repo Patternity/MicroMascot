@@ -1,4 +1,5 @@
-// The Ebiks of this site: five original SVG characters drawn on a 24×24 grid, all facing right.
+// A 24×24 grid, five faces in sight.
+// Each SVG begins life facing right.
 const namespace = 'http://www.w3.org/2000/svg';
 
 function art(document, inner) {
@@ -14,7 +15,7 @@ const sway = { keyframes: [{ rotate: '-3deg' }, { rotate: '3deg' }, { rotate: '-
 export const cast = [
   {
     id: 'sprout', name: 'Sprout', color: '#40614b',
-    blurb: 'A garden cat. Takes the long way along every divider.',
+    blurb: 'I left my garden just to see how long a line of type could be.',
     mascot: {
       width: 24, height: 24,
       poses: {
@@ -26,7 +27,7 @@ export const cast = [
   },
   {
     id: 'orbiter', name: 'Orbiter', color: '#ad5738',
-    blurb: 'A pocket spacecraft. Lands on headings to look around.',
+    blurb: 'I passed the moon. I passed a star. I land where all the headings are.',
     mascot: {
       width: 24, height: 24,
       poses: {
@@ -39,7 +40,7 @@ export const cast = [
   },
   {
     id: 'drop', name: 'Drop', color: '#2f7fb5',
-    blurb: 'A raindrop with legs. Peeks over the edge of anything flat.',
+    blurb: 'I grew two legs on my way down. Now I can rain all over town.',
     mascot: {
       width: 22, height: 22,
       poses: {
@@ -51,7 +52,7 @@ export const cast = [
   },
   {
     id: 'bolt', name: 'Bolt', color: '#5b6670',
-    blurb: 'A tidy robot. Hides behind buttons and checks on you.',
+    blurb: 'I count the buttons, two by two. I hide behind the last. Found you!',
     mascot: {
       width: 24, height: 24,
       poses: {
@@ -64,7 +65,7 @@ export const cast = [
   },
   {
     id: 'finch', name: 'Finch', color: '#d9822b',
-    blurb: 'A small bird. Hops along rails and never stays long.',
+    blurb: 'Two hops along the rail, then three. A flick of orange. That was me.',
     mascot: {
       width: 22, height: 22,
       poses: {

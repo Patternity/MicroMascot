@@ -42,8 +42,10 @@ export interface BehaviorContext {
   pose(name: string): void;
   wait(ms: number): Promise<void>;
   /**
-   * Ends the activity with a registered exit, chosen at random among the eligible ones unless a name is given.
-   * Resolves when the mascot is gone; the behavior should return afterwards. Resolves at once when no exit applies.
+   * Name a registered exit or let chance decide
+   * which eligible way to leave we’ll take.
+   * Await it, then return from `run`.
+   * If none apply, the wait is done.
    */
   exit(name?: string): Promise<void>;
 }
@@ -57,17 +59,24 @@ export interface Behavior {
 
 export interface ExitContext {
   readonly selection: Selection;
-  /** Why the mascot leaves: a cancellation reason such as 'pointer', or 'behavior' when the behavior asked for it. */
+  /**
+   * A reason like `'pointer'` when a visitor must go,
+   * or `'behavior'` when the act itself ends the show.
+   */
   readonly reason: string;
   readonly signal: AbortSignal;
   readonly size: MascotSize;
-  /** Wraps the mascot at its current position. Animate its transform, opacity, filter or clip-path. */
+  /**
+   * A wrapper where the last step ends.
+   * Animate its transform, opacity, filter or clip-path
+   * as the actor shrinks or fades or bends.
+   */
   readonly actor: HTMLElement;
-  /** An empty box over the mascot, the same size, for short-lived decorative elements such as particles. */
+  /** An empty box above the guest, the same in size. Here scattered drops and sparks can rise. */
   readonly stage: HTMLElement;
-  /** How far, in CSS pixels, elements may be drawn outside the event's area while the exit runs. */
+  /** Beyond the bounds, how far may sparks stray? This many CSS pixels while exits play. */
   readonly margin: number;
-  /** The engine's random source, so that exits stay deterministic under an injected `random`. */
+  /** The engine’s `random` guides each spray. Replay its draws, the drops fall the same way. */
   random(): number;
   pose(name: string): void;
   animate(target: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): Promise<void>;
@@ -76,7 +85,11 @@ export interface ExitContext {
 export interface Exit {
   weight?: number;
   eligible?(context: { selection: Selection; reason: string }): boolean;
-  /** Must leave the mascot invisible. The engine removes the layer when it settles or after `maxExitDuration`. */
+  /**
+   * Leave the guest completely out of sight.
+   * The engine clears the layer when you finish the flight
+   * or `maxExitDuration` calls time, whichever comes first.
+   */
   run(context: ExitContext): void | Promise<void>;
 }
 
@@ -96,13 +109,15 @@ export interface EngineOptions {
   pointerRadius?: number;
   layerIndex?: number;
   /**
-   * What page scrolling does to active events. 'cancel' (default) ends them. 'follow' keeps each mascot attached
-   * to its habitat while the document scrolls; scrolling inside a nested scroll container still ends the event.
+   * On scroll, `'cancel'` ends the show by default.
+   * With `'follow'`, the layer rides the page.
+   * A nested scroll can bring the act to a halt
+   * if the perch slips out from under the stage.
    */
   scroll?: 'cancel' | 'follow';
-  /** Cancellation reasons that play a registered exit instead of removing the mascot at once. */
+  /** Which cancellation reasons give a registered exit its cue before the guest slips out of view? */
   exitOn?: readonly string[];
-  /** Upper bound for an exit in milliseconds. Default 1500. */
+  /** From cue to curtain, how long may we stay? By default, 1500 ms to slip away. */
   maxExitDuration?: number;
   onError?(error: unknown): void;
 }

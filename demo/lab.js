@@ -9,7 +9,8 @@ function art(document, inner) {
 }
 
 const colors = { cat: '#40614b', orbiter: '#ad5738' };
-// The exit being previewed; exit previews never join the random schedule.
+// A preview waits for you to choose.
+// The random draw has other cues.
 let previewExit = null;
 
 const mascots = {
@@ -32,25 +33,35 @@ const mascots = {
 };
 
 const status = document.querySelector('#status');
+const previewStatus = document.querySelector('#preview-status');
+const configError = document.querySelector('#config-error');
+const lower = document.querySelector('#lower');
+const upper = document.querySelector('#upper');
+const start = document.querySelector('#start');
+const pause = document.querySelector('#pause');
+const resume = document.querySelector('#resume');
+const stop = document.querySelector('#stop');
+const previews = document.querySelectorAll('[data-preview], [data-exit]');
 const preference = matchMedia('(prefers-reduced-motion: reduce)');
 let engine;
+let preview;
+let pausedWhileRunning = false;
+
 function create() {
-  const lower = Number(document.querySelector('#lower').value) * 1000;
-  const upper = Number(document.querySelector('#upper').value) * 1000;
-  engine?.destroy();
   const scroll = document.querySelector('#scroll').value;
-  engine = new MascotEngine({ spawnInterval: [lower, upper], pointerRadius: 12, scroll });
+  const next = new MascotEngine({ spawnInterval: [lower.valueAsNumber * 1000, upper.valueAsNumber * 1000], pointerRadius: 12, scroll });
   const selected = document.querySelector('#mascot').value;
-  engine.registerMascot(selected, mascots[selected]);
-  engine.registerBehavior('run', runner());
-  engine.registerBehavior('peek', peekaboo());
-  engine.registerBehavior('visit', headingVisitor());
+  next.registerMascot(selected, mascots[selected]);
+  next.registerBehavior('run', runner());
+  next.registerBehavior('peek', peekaboo());
+  next.registerBehavior('visit', headingVisitor());
   const color = colors[selected];
   const exits = { retreat: retreat(), dissolve: dissolve({ color }), dive: dive({ color }), pop: pop({ color }) };
   for (const [id, exit] of Object.entries(exits)) {
-    engine.registerExit(id, exit);
-    // Preview only: walk to the middle of the rail and leave with this exit.
-    engine.registerBehavior('exit-' + id, {
+    next.registerExit(id, exit);
+    // Halfway down the rail, in view,
+    // take the exit named by you.
+    next.registerBehavior('exit-' + id, {
       habitats: ['horizontal-path'],
       eligible: () => previewExit === id,
       async run({ area, size, move, pose, exit }) {
@@ -61,43 +72,91 @@ function create() {
       },
     });
   }
-  engine.registerHabitat({ id: 'rail', element: document.querySelector('#rail'), type: 'horizontal-path',
+  next.registerHabitat({ id: 'rail', element: document.querySelector('#rail'), type: 'horizontal-path',
     behaviors: ['run', ...Object.keys(exits).map(id => 'exit-' + id)] });
-  engine.registerHabitat({ id: 'hideout', element: document.querySelector('#hideout'), type: 'button-hideout', behaviors: ['peek'] });
-  engine.registerHabitat({ id: 'heading', element: document.querySelector('#heading'), type: 'heading', behaviors: ['visit'] });
-  announce();
+  next.registerHabitat({ id: 'hideout', element: document.querySelector('#hideout'), type: 'button-hideout', behaviors: ['peek'] });
+  next.registerHabitat({ id: 'heading', element: document.querySelector('#heading'), type: 'heading', behaviors: ['visit'] });
+  return next;
 }
-function announce(message = engine?.state.status ?? 'Stopped') {
-  status.textContent = preference.matches ? 'Reduced motion is enabled. Decorative events are disabled.' : message;
+
+const messages = {
+  stopped: 'Stopped. The clock is still. Play at will.',
+  running: 'Running. One clock to cue the crew.',
+  paused: 'Paused. The Ebiks rest. Press Resume for the next guest.',
+};
+
+function refresh() {
+  const state = engine?.state.status;
+  const blocked = !engine || preference.matches || !!configError.textContent;
+  const message = preference.matches ? 'Reduced motion is on. The stage is still.' : messages[state] ?? '';
+  if (status.textContent !== message) status.textContent = message;
+  start.disabled = blocked || state !== 'stopped';
+  resume.disabled = blocked || state !== 'paused';
+  pause.disabled = !engine || state === 'paused' || (state === 'stopped' && !preview);
+  stop.disabled = !engine || (state === 'stopped' && !preview);
+  for (const button of previews) button.disabled = blocked || state === 'paused' || !!preview;
 }
+
 function configure() {
-  try { create(); } catch (error) { announce(error.message); }
+  const invalid = !lower.validity.valid || !upper.validity.valid;
+  const reversed = !invalid && lower.valueAsNumber > upper.valueAsNumber;
+  for (const delay of [lower, upper]) {
+    delay.setAttribute('aria-invalid', String(reversed || !delay.validity.valid));
+  }
+  if (invalid || reversed) {
+    configError.textContent = invalid
+      ? 'Use delays from 1 to 2,147,483.647 seconds.'
+      : 'Lower delay must be less than or equal to upper delay.';
+    refresh();
+    return;
+  }
+  try {
+    const next = create();
+    const previous = engine?.state.status;
+    if (previous === 'running' || (previous === 'paused' && pausedWhileRunning)) next.start();
+    if (previous === 'paused') next.pause();
+    engine?.destroy();
+    engine = next;
+    preview = undefined;
+    previewStatus.textContent = '';
+    configError.textContent = '';
+  } catch (error) {
+    configError.textContent = error.message;
+  }
+  refresh();
 }
-document.querySelector('#start').onclick = () => { engine?.start(); announce('Scheduling'); };
-document.querySelector('#stop').onclick = () => { engine?.stop(); announce('Stopped'); };
-document.querySelector('#pause').onclick = () => { engine?.pause(); announce('Paused'); };
-document.querySelector('#resume').onclick = () => { engine?.resume(); announce(); };
-document.querySelector('#hideout').onclick = () => { document.querySelector('#control-feedback').textContent = 'Control received the click.'; };
+
+start.onclick = () => { engine.start(); refresh(); };
+stop.onclick = () => { engine.stop(); refresh(); };
+pause.onclick = () => {
+  pausedWhileRunning = engine.state.status === 'running';
+  engine.pause();
+  refresh();
+};
+resume.onclick = () => { engine.resume(); refresh(); };
+document.querySelector('#hideout').onclick = () => { document.querySelector('#control-feedback').textContent = 'Control received the click. No paws could block that trick.'; };
 for (const input of document.querySelectorAll('select,input')) input.addEventListener('change', configure);
-for (const button of document.querySelectorAll('[data-exit]')) {
+
+for (const button of previews) {
   button.onclick = async () => {
-    previewExit = button.dataset.exit;
-    const event = engine?.trigger({ behavior: 'exit-' + previewExit });
+    previewExit = button.dataset.exit ?? null;
+    const event = engine.trigger({ behavior: button.dataset.preview ?? 'exit-' + previewExit });
     previewExit = null;
-    if (!event) { announce('No eligible activity. Check visibility and motion settings.'); return; }
-    announce('exit: ' + button.dataset.exit);
-    announce((await event.finished).status);
+    if (!event) {
+      previewStatus.textContent = 'Bring the stage in view. Let the last guest finish, too.';
+      return;
+    }
+    preview = event;
+    previewStatus.textContent = button.textContent;
+    refresh();
+    const outcome = await event.finished;
+    if (preview !== event) return;
+    preview = undefined;
+    previewStatus.textContent = button.textContent + ' · ' + outcome.status;
+    refresh();
   };
 }
-for (const button of document.querySelectorAll('[data-preview]')) {
-  button.onclick = async () => {
-    const event = engine?.trigger({ behavior: button.dataset.preview });
-    if (!event) { announce('No eligible activity. Check visibility and motion settings.'); return; }
-    announce(event.selection.behavior);
-    announce((await event.finished).status);
-  };
-}
-preference.addEventListener('change', () => announce());
+preference.addEventListener('change', refresh);
 window.addEventListener('pagehide', () => engine?.destroy());
 window.addEventListener('pageshow', event => { if (event.persisted) configure(); });
 configure();

@@ -1,37 +1,43 @@
 <!-- site-name: Ebiks -->
-<!-- site-description: Ebiks are tiny interactive characters that live on web pages: they stroll, hop and peek around buttons without getting in the way. Powered by MicroMascot Engine. -->
+<!-- site-description: We’re Ebiks. Every line you see could be a tightrope built for three. Tiny SVG visitors for the web, powered by MicroMascot Engine. -->
 
 # Ebiks
 
-**Tiny companions for your digital day.**
+**Your page. Our stage.**
 
-![Ebiks. Tiny companions for your digital day.](brand/og.png)
+![Sprout and Finch perch on a card while Bolt peeks out. Drop and Orbiter walk below.](brand/og.png)
 
-Ebiks are little interactive characters that live on web pages. They stroll
-along dividers, hop onto headings and peek out from behind buttons. An
-**Ebik** is one character, **Ebiks** are many, and MicroMascot Engine is the
-open-source runtime behind them.
+We’re Ebiks. Every line you see<br>
+could be a tightrope built for three.<br>
+Scroll slowly. See those ears poke through?<br>
+That button’s playing peekaboo.
 
-- [Meet the Ebiks](https://ebiks.day/) and try the
-  [lab](https://ebiks.day/demo/)
-- [Add an Ebik to your website](#install)
-- [MicroMascot Engine documentation](#micromascot-engine)
-- npm: [`@patternity/micromascot`](https://www.npmjs.com/package/@patternity/micromascot)
+[Meet the Ebiks](https://ebiks.day/) · [Try the lab](https://ebiks.day/demo/) · [Install](#install) · [API](#api-and-lifecycle) · [Examples](examples/README.md) · [npm](https://www.npmjs.com/package/@patternity/micromascot)
 
-Ebiks is the product name. The engine, its npm package, its API and this
-repository keep the MicroMascot name, so existing integrations need no
-changes. In the API an Ebik is a *mascot*: you add one with `registerMascot`.
+One **Ebik** on a heading,<br>
+two **Ebiks** on a line.<br>
+In code we’re called *mascots*.<br>
+That paw print there is mine.
 
 # MicroMascot Engine
 
-A lightweight engine for living web interfaces. It schedules occasional
-SVG visitors in decorative habitats explicitly registered by the application.
+**0.2.1** · [MIT](LICENSE) · ESM · TypeScript · No runtime dependencies
+
+A little engine sends us out<br>
+as SVGs to roam about.<br>
+We walk the paths you register.<br>
+No path? You won’t disturb a whisker.
 
 ## Install
 
 ```bash
 npm install @patternity/micromascot
 ```
+
+Give me a rail, a strip of air,<br>
+a `#decorative-rail` with room to spare.<br>
+When the browser has mounted the page below,<br>
+register a dot and let it go.
 
 ```ts
 import { MascotEngine, runner } from '@patternity/micromascot';
@@ -56,73 +62,196 @@ if (rail) {
   engine.registerHabitat({ id: 'rail', element: rail, type: 'horizontal-path', behaviors: ['run'] });
   engine.start();
 }
-// Call engine.destroy() when the mounting surface is disposed.
+// When the rail comes down, the show is through.
+// Call engine.destroy() to clear the stage, too.
 ```
+
+`start()` waits for the clock to chime.<br>
+For a first look before that time,<br>
+call `engine.trigger({ behavior: 'run' })`<br>
+once the rail is in view.
 
 ## API and lifecycle
 
-- Register/unregister mascot, behavior and habitat by stable ID. A duplicate
-  registration throws. Removing a registration cancels affected events.
-- `start()` arms one randomized timeout without immediately appearing.
-  `pause()` cancels current activity and suspends the timer. `resume()`
-  restores a previously running scheduler. `stop()` stops scheduling and
-  cancels activity. `destroy()` additionally clears registries permanently.
-- `trigger({ habitat?, mascot?, behavior? })` schedules no additional
-  event and can run a single preview activity while stopped. It returns an
-  event handle with `selection`, `cancel()` and `finished` or returns
-  undefined if no event is eligible. `cancelAll()` and `state` expose
-  cancellation and observable lifecycle state.
-- Default interval is 30–180 seconds, with one active event. Inject
-  `random` for deterministic selection. Weighted selection is among
-  eligible triples. When possible, the previous habitat and behavior are
-  avoided. Active habitats are exclusive to one event at a time.
-- `horizontal-path`, `button-hideout`, `heading` and `decorative-region`
-  have built-in resolvers. Custom habitat types supply `geometry(anchor, size)`.
-  Return viewport bounds or undefined. Bounds outside the visible viewport
-  or too small for the mascot are skipped.
-- `scroll: 'follow'` keeps active events attached to their habitats while
-  the document scrolls: the layer is placed in document coordinates and
-  moves with the page. Scrolling inside a nested scroll container, or a
-  fixed or sticky habitat that stays put while the page scrolls, still ends
-  the affected event. The default, `'cancel'`, ends every event on
-  scroll as before.
-- Exits replace the abrupt removal of a mascot with a short animation.
-  Register them with `registerExit(id, exit)`; `retreat()`, `dissolve()`,
-  `dive()` and `pop()` are generic exit factories, the last three taking a
-  `color` string or `(selection) => string`. When an event is cancelled
-  for a reason in `exitOn` (default `pointer`, `geometry`, `scroll` and
-  `cancelled`), a random eligible exit plays first, avoiding the previous
-  one when possible, and `finished` resolves after it. A behavior can end
-  with `await context.exit(name?)`. No exit plays when the mascot is not
-  mostly visible, under reduced motion, in a hidden document, or on
-  `stop()`, `pause()` and removed registrations, which still end events
-  at once. `maxExitDuration` (default 1500 ms) bounds every exit.
-- `runner()`, `peekaboo()` and `headingVisitor()` are generic behavior
-  factories. A mascot can provide `run`, `walk` and `wave` poses.
-  Optional missing poses are ignored. Custom behaviors can require poses,
-  restrict habitats, declare a weight and use `place`, `move`, `wait` and
-  `pose` on their abortable context. Keep execution cancellation-aware,
-  and let the context manage animation and waiting resources.
+### Registration
+
+One name per entry, steady and unique.<br>
+A blank or duplicate ID will throw.<br>
+Remove a guest, a perch, a trick mid-leap,<br>
+and every act that needs it has to go.
+
+| Registry | Add | Remove |
+| --- | --- | --- |
+| Ebik | `registerMascot(id, mascot)` | `unregisterMascot(id)` |
+| Behavior | `registerBehavior(id, behavior)` | `unregisterBehavior(id)` |
+| Habitat | `registerHabitat(habitat)` | `unregisterHabitat(id)` |
+| Exit | `registerExit(id, exit)` | `unregisterExit(id)` |
+
+Take an exit off the bill,<br>
+and one in progress plays out still.
+
+### Controls
+
+| Call | What happens |
+| --- | --- |
+| `start()` | One random timeout starts the wait. The first guest comes when it rings. |
+| `pause()` | Clear the clock and end the show. Manual visits pause as well. |
+| `resume()` | If the clock was running, let it ring again. |
+| `stop()` | End the visits, stop the clock. A manual guest may still come calling. |
+| `destroy()` | Stop the clock and clear each name. This engine cannot start again. |
+| `cancelAll()` | End the visits in the room. Leave the schedule free to run. |
+| `state` | Read `status`, `active`, `scheduled` and the size of each registry. |
+
+### A single visit
+
+`trigger({ habitat?, mascot?, behavior? })`
+
+Name a perch, a guest, a part,<br>
+or leave the choice to chance.<br>
+One call, one visit, even when stopped.<br>
+No timer set for a second dance.
+
+No match, no room, or motion barred?<br>
+The answer is `undefined`.<br>
+Otherwise you get a handle<br>
+with these three things to find.
+
+| `EventHandle` | Result |
+| --- | --- |
+| `selection` | `{ habitat, mascot, behavior }` |
+| `cancel()` | Request cancellation, with an exit if eligible. |
+| `finished` | A promise of `completed`, `cancelled` with a possible `reason`, or `error` with the error. |
+
+### Timing and selection
+
+| `EngineOptions` | Default | Unit |
+| --- | --- | --- |
+| `spawnInterval` | `[30000, 180000]` | ms, from 30 to 180 seconds |
+| `maxActiveEvents` | `1` | concurrent visits |
+| `random` | `Math.random` | sample in [0, 1) |
+| `pointerRadius` | `0` | CSS pixels |
+| `respectReducedMotion` | `true` | boolean |
+| `scroll` | `'cancel'` | `'cancel'` or `'follow'` |
+| `layerIndex` | `2` | CSS z-index |
+| `maxExitDuration` | `1500` | ms |
+
+The draw begins with triples that can play.<br>
+A busy element is kept aside.<br>
+Change both the act and setting if we may,<br>
+then one, then neither if the choice is tight.
+
+`weight` tips the draw toward a favored routine.<br>
+Inject `random` to repeat a scene.<br>
+Pass `document` to choose the stage we’re on.<br>
+Let `onError` hear of things gone wrong.
+
+### Habitats
+
+| `type` | Resolver | Stage |
+| --- | --- | --- |
+| `horizontal-path` | `horizontalPath` | Along a line, just high enough for feet |
+| `button-hideout` | `buttonHideout` | To the right of a control, a small retreat |
+| `heading` | `headingEdge` | A ledge above a heading, clear of type |
+| `decorative-region` | `decorativeRegion` | The element’s own bounds, from side to side |
+
+For other kinds, let `geometry(anchor, size)` decide.<br>
+Return `{ left, top, width, height }` in viewport space<br>
+or `undefined` if there’s no place.<br>
+To start, the guest must fit inside<br>
+and the whole stage must be in view.
+
+Keep reading rooms and busy forms clear.<br>
+No page-wide stage. A little ledge will do.<br>
+The engine checks the bounds you give.<br>
+The room around the words is up to you.
+
+### Behaviors and poses
+
+`runner()` races down the line.<br>
+`peekaboo()` slips out of sight.<br>
+`headingVisitor()` hops and waves,<br>
+then walks above the words you write.
+
+A `decorative-region` can host all three.<br>
+Give a guest `run`, `walk` and `wave` as you please.<br>
+Missing optional poses pass unseen.<br>
+Use `requires` for poses a guest must bring.
+
+For custom acts, choose `habitats` and `weight`.<br>
+Let `eligible` decide who takes the floor.<br>
+In `run(context)` use `place`, `move`, `pose` and `wait`.<br>
+Watch `signal` and stop when it asks for no more.
+
+### Scrolling
+
+With `scroll: 'follow'` I ride my line<br>
+as you scroll past these words of mine.<br>
+The layer travels with the page,<br>
+though you may scroll beyond the stage.
+
+A nested scroll can pull my perch astray.<br>
+A fixed or sticky one may stay behind.<br>
+If perch and layer part, I go.<br>
+With `'cancel'`, any scroll will end the show.
+
+### Exits
+
+`retreat()` runs for the horizon.<br>
+`dissolve()` sends specks into the air.<br>
+`dive()` leaves two rings behind.<br>
+`pop()` scatters droplets everywhere.
+
+For the last three, choose a `color` by name<br>
+or pass `(selection) => string` to tint each guest.<br>
+The engine draws by `weight` from eligible exits<br>
+and gives the last one, when it can, a rest.
+
+**`exitOn` default** · `['pointer', 'geometry', 'scroll', 'cancelled']`
+
+When a listed reason calls time on the show,<br>
+at least half the guest must be inside the stage.<br>
+An eligible exit plays before we go.<br>
+`finished` waits until we leave the page.
+
+Call `await context.exit()` to let chance choose,<br>
+or `await context.exit('pop')` if that’s the name to use.<br>
+Then return. If no exit fits, the wait is through.<br>
+`maxExitDuration` bounds the last act for you.
+
+A hidden tab, a pause, a stop,<br>
+a removed guest, act or perch,<br>
+or reduced motion under the default rules<br>
+brings the curtain down at once.
 
 ## Rendering and browser support
 
-Import is ESM and does not access the DOM. Start or trigger after mounting.
-Use a normal browser document with SVG, Web Animations, CSS containment,
-media query listeners and MutationObserver. ResizeObserver and visual
-viewport listeners are used when available. Chromium is verified.
-Use a normal, untransformed document root for viewport-fixed positioning.
-The application owns the placement and clearance of decorative surfaces.
+Import the ESM before the page is there.<br>
+Call `start()` or `trigger()` once the browser mounts the scene.<br>
+Keep the root untransformed. Give the stage some air.<br>
+Make every SVG root fresh, from a factory you trust.
 
-Each event owns a clipped, inert, pointer-transparent overlay. While an
-exit plays, its effects may draw up to 1.5 times the mascot size outside
-the area; the overlay still never affects layout. Scrolling (in the
-default mode), geometry changes, removal, visibility, focus on a registered control and
-reduced motion are handled by browser events and active-only observers.
-By default reduced motion disables temporary animation. A nonzero
-`pointerRadius` in CSS pixels avoids starting or cancels an event near a
-pointer. It never makes the layer interactive. Avoid page-wide or
-content-bearing habitats even though registration technically permits them.
-Provide fresh trusted SVG elements from application-owned factories.
+Each visit has a clipped, inert layer of its own.<br>
+Clicks pass through and focus stays below.<br>
+At curtain call a spark may fly<br>
+beyond the bounds as we say goodbye.
+
+**Exit margin in CSS pixels** · `Math.ceil(1.5 * Math.max(size.width, size.height))`
+
+A focused control is left in peace.<br>
+With `pointerRadius` above zero, visits cease<br>
+or wait to start when the pointer comes near.<br>
+Reduced motion keeps the stage clear.
+
+| Browser support | APIs |
+| --- | --- |
+| Required | SVG, Web Animations, CSS containment, media query listeners, `MutationObserver` |
+| When available | `ResizeObserver` and visual viewport listeners |
+| Tested | Chromium |
+
+Observers watch for changes while we play.<br>
+Remove a perch or change its size, they know.<br>
+When the last small footsteps fade away,<br>
+the watchers pack their bags and go.
 
 ## Local site and lab
 
@@ -133,41 +262,55 @@ npm run test:browser
 python3 -m http.server 4281 --bind 127.0.0.1
 ```
 
-Open <http://127.0.0.1:4281/> for the Ebiks site and
-<http://127.0.0.1:4281/demo/> for the lab. The site (`index.html`,
-`landing/`) keeps up to seven visitors from a cast of five original Ebiks
-busy at once, with custom rail, hop and peek-over behaviors, greetings, a
-pause control and exit demonstrations. The lab has two Ebiks, the three
-engine behaviors, every exit and start, stop, pause and resume controls.
-See [mounting examples](examples/README.md) for framework lifecycles.
+[The site](http://127.0.0.1:4281/) · `index.html` and `landing/`<br>
+Five faces, up to seven guests at play.<br>
+Pause the cast and still you’ll find a way<br>
+to call a guest to wave or say goodbye.<br>
+Choose an exit or press **Say hi**.
 
-`npm run site` assembles the published site in `site/`, with `robots.txt` and
-`sitemap.xml`. Pages link to each other and to assets relatively; `SITE_URL`
-sets the address used in canonical, Open Graph and sitemap URLs, and the
-default is the address written in the pages. `.github/workflows/pages.yml`
-builds the site on pull requests as a downloadable artifact and publishes it
-to GitHub Pages on pushes to `main`, taking `SITE_URL` from the Pages
-settings of the repository. After changing the custom domain there, run the
-workflow once by hand.
+[The lab](http://127.0.0.1:4281/demo/) · `demo/`<br>
+Two guests, three acts and exits four.<br>
+Start, pause, resume or stop the clock.<br>
+If you’d like a guest to knock<br>
+on your own site’s door,<br>
+[try Vanilla JS, React, Vue or Svelte](examples/README.md).
 
-`brand/` holds the mark, the link preview image and the icons. Run
-`npm run brand` after changing `brand/mark.svg`, `brand/og-source.html` or
-the cast. Headings use [Fredoka](https://github.com/hafontia/Fredoka-One)
-under the [SIL Open Font License](brand/OFL-fredoka.txt).
+### Build and deployment
+
+Relative links from page to page<br>
+will find their way on any stage.<br>
+For links that need a full address,<br>
+set `SITE_URL` before the build.
+
+| Build | Result |
+| --- | --- |
+| `npm run site` | `site/` with `robots.txt` and `sitemap.xml` |
+| `SITE_URL` | Base for canonical links, social cards and the sitemap. Defaults to the address in the source pages. |
+| `npm run brand` | Icons and social card from `brand/mark.svg`, `brand/og-source.html` and the cast |
+
+[The Pages workflow](.github/workflows/pages.yml) builds each pull request.<br>
+Download the site and put it to the test.<br>
+A push to `main` puts the site on display.<br>
+GitHub Pages supplies `SITE_URL` along the way.<br>
+When you change the domain in the Pages settings,<br>
+run the workflow once by hand.
+
+Change the cast, the card or the mark you drew?<br>
+Run `npm run brand` to bring the pictures up to date, too.
+
+**Heading typeface** · [Fredoka](https://github.com/hafontia/Fredoka-One) · [SIL Open Font License](brand/OFL-fredoka.txt)
 
 ## Related implementations
 
-[react-shimeji](https://github.com/CarbonNeuron/react-shimeji) exposes a
-framework-independent Shimeji engine with character loading, registered
-platforms and React bindings. Its root package metadata declares MIT, and
-the GitHub license endpoint does not expose a repository license.
-[web-mascot](https://github.com/CommentOut64/web-mascot) documents
-`configure` and `createMascot`, with separately served sprite packs. Its
-repository license could not be verified.
-[webmeji](https://github.com/lars-rooij/webmeji) uses script configuration
-and continuous spawning/dragging under Unlicense.
-[desksprite](https://github.com/welltilln/desksprite) is an MIT-licensed
-standalone widget with drag and motion, and
-[oneko.js](https://github.com/adryd325/oneko.js) is an MIT-licensed
-cursor-following script with a replaceable sprite. No code or asset from
-these projects is incorporated.
+Other little feet have crossed the glass.<br>
+These are the neighbors we watched pass.<br>
+We brought no code or artwork home.<br>
+The cast and engine are our own.
+
+| Project | Notes from the original review |
+| --- | --- |
+| [react-shimeji](https://github.com/CarbonNeuron/react-shimeji) | Character loading, platforms, a standalone engine and React bindings. Root package marked MIT. No license found through the GitHub license endpoint. |
+| [web-mascot](https://github.com/CommentOut64/web-mascot) | `configure`, `createMascot` and separately served sprite packs. License unverified. |
+| [webmeji](https://github.com/lars-rooij/webmeji) | Script configuration, continuous spawning and dragging. Unlicense. |
+| [desksprite](https://github.com/welltilln/desksprite) | A standalone widget with dragging and motion. MIT. |
+| [oneko.js](https://github.com/adryd325/oneko.js) | A cursor chase with a replaceable sprite. MIT. |

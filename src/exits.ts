@@ -15,7 +15,7 @@ function dot(context: ExitContext, x: number, y: number, size: number, color: st
   return element;
 }
 
-/** Runs off into the distance: shrinks and rises toward the horizon while fading out. */
+/** Run for the skyline, small and high. Shrink to a dot and fade into the sky. */
 export function retreat({ duration = 760, weight }: { duration?: number; weight?: number } = {}): Exit {
   return {
     weight,
@@ -32,7 +32,7 @@ export function retreat({ duration = 760, weight }: { duration?: number; weight?
   };
 }
 
-/** Dissolves into specks that drift upward. */
+/** The outline blurs before your eyes. The figure fades, the specks rise. */
 export function dissolve({ duration = 820, color = 'currentColor', specks = 12, weight }:
   { duration?: number; color?: Tint; specks?: number; weight?: number } = {}): Exit {
   return {
@@ -60,7 +60,7 @@ export function dissolve({ duration = 820, color = 'currentColor', specks = 12, 
   };
 }
 
-/** Hops and dives under the surface it stands on, leaving ripples. */
+/** A hop, a plunge beneath the line. Those two small rings of ripples? Mine. */
 export function dive({ duration = 620, color = 'currentColor', weight }:
   { duration?: number; color?: Tint; weight?: number } = {}): Exit {
   return {
@@ -68,7 +68,8 @@ export function dive({ duration = 620, color = 'currentColor', weight }:
     async run(context) {
       const { actor, size, animate, selection } = context;
       const color_ = tint(color, selection);
-      // The clip inset grows exactly as fast as the mascot sinks, so the surface line stays put.
+      // As far as we sink, raise the clip from below.
+      // The waterline stays where it was a frame ago.
       const sink = animate(actor, [
         { transform: 'translateY(0)', clipPath: 'inset(0 0 0 0)', easing: 'ease-out' },
         { transform: 'translateY(-30%)', clipPath: 'inset(0 0 0 0)', offset: .32, easing: 'ease-in' },
@@ -90,7 +91,7 @@ export function dive({ duration = 620, color = 'currentColor', weight }:
   };
 }
 
-/** Swells and pops, scattering droplets. */
+/** A swell, a pop, a spray of drops. */
 export function pop({ duration = 480, color = 'currentColor', droplets = 10, weight }:
   { duration?: number; color?: Tint; droplets?: number; weight?: number } = {}): Exit {
   return {

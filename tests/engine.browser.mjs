@@ -299,3 +299,120 @@ test('built-in exits finish, hide the mascot and stay within the time limit', as
     expect(timing.ms).toBeLessThan(1500);
   }
 });
+
+test('a throwing exit predicate cannot block cancellation or strand another guest', async ({ page }) => {
+  await flowFixture(page, { maxActiveEvents: 2 });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const result = await page.evaluate(async () => {
+    const checks = [];
+    const exits = [];
+    engine.registerExit('faulty', {
+      eligible({ selection }) {
+        checks.push(selection.habitat);
+        if (selection.habitat === 'flow') throw new Error('exit predicate');
+        return true;
+      },
+      run({ selection }) { exits.push(selection.habitat); },
+    });
+    const first = engine.trigger({ behavior: 'stay', habitat: 'flow' });
+    const second = engine.trigger({ behavior: 'stay', habitat: 'nested' });
+    await Promise.resolve();
+    engine.cancelAll();
+    const outcomes = await Promise.all([first.finished, second.finished]);
+    return { checks, exits, outcomes, error: window.failure, active: engine.state.active.length };
+  });
+  expect(result).toEqual({
+    checks: ['flow', 'nested'], exits: ['nested'], error: 'Error: exit predicate', active: 0,
+    outcomes: [{ status: 'cancelled', reason: 'cancelled' }, { status: 'cancelled', reason: 'cancelled' }],
+  });
+  await expect(page.locator('[data-micro-mascot-layer]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('each exit choice checks its candidates once and ignores unrelated named exits', async ({ page }) => {
+  await flowFixture(page, {});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const result = await page.evaluate(async () => {
+    const checks = [], exits = [];
+    engine.registerExit('one', {
+      eligible({ reason }) {
+        if (checks.includes(reason)) throw new Error('duplicate check');
+        checks.push(reason);
+        return true;
+      },
+      run({ reason }) { exits.push(reason); },
+    });
+    const visit = engine.trigger({ behavior: 'stay' });
+    await Promise.resolve();
+    visit.cancel();
+    const cancelled = await visit.finished;
+    engine.registerExit('other', {
+      eligible() { throw new Error('unrelated exit'); },
+      run() {},
+    });
+    engine.registerBehavior('named', {
+      async run(context) {
+        context.place({ x: 5, y: 5 });
+        await context.exit('one');
+      },
+    });
+    engine.unregisterHabitat('flow');
+    engine.registerHabitat({ id: 'flow', element: document.querySelector('#flow'), type: 'decorative-region', behaviors: ['named'] });
+    const named = await engine.trigger({ behavior: 'named' }).finished;
+    return { checks, exits, cancelled, named, error: window.failure ?? null };
+  });
+  expect(result).toEqual({
+    checks: ['cancelled', 'behavior'], exits: ['cancelled', 'behavior'], error: null,
+    cancelled: { status: 'cancelled', reason: 'cancelled' }, named: { status: 'completed' },
+  });
+  await expect(page.locator('[data-micro-mascot-layer]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('a behavior completing on abort leaves its cancellation exit in control', async ({ page }) => {
+  await flowFixture(page, {});
+  const result = await page.evaluate(async () => {
+    engine.registerBehavior('until-abort', {
+      run(context) {
+        context.place({ x: 5, y: 5 });
+        return new Promise(done => context.signal.addEventListener('abort', done, { once: true }));
+      },
+    });
+    engine.unregisterHabitat('flow');
+    engine.registerHabitat({ id: 'flow', element: document.querySelector('#flow'), type: 'decorative-region', behaviors: ['until-abort'] });
+    let completed = false;
+    engine.registerExit('last', { async run(context) { await context.wait(50); completed = true; } });
+    const visit = engine.trigger({ behavior: 'until-abort' });
+    await Promise.resolve();
+    visit.cancel();
+    return { outcome: await visit.finished, completed, active: engine.state.active.length };
+  });
+  expect(result).toEqual({ outcome: { status: 'cancelled', reason: 'cancelled' }, completed: true, active: 0 });
+});
+
+test('stopping an unresponsive exit clears its deadline immediately', async ({ page }) => {
+  await flowFixture(page, { maxExitDuration: 60000 });
+  const result = await page.evaluate(async () => {
+    const set = window.setTimeout.bind(window);
+    const clear = window.clearTimeout.bind(window);
+    const deadlines = new Set();
+    window.setTimeout = (callback, delay, ...args) => {
+      const id = set(callback, delay, ...args);
+      if (delay === 60000) deadlines.add(id);
+      return id;
+    };
+    window.clearTimeout = id => { deadlines.delete(id); clear(id); };
+    engine.registerExit('stuck', { run: () => new Promise(() => {}) });
+    const visit = engine.trigger({ behavior: 'stay' });
+    await Promise.resolve();
+    visit.cancel();
+    await Promise.resolve();
+    const before = deadlines.size;
+    engine.stop();
+    return { before, outcome: await visit.finished, after: deadlines.size };
+  });
+  expect(result).toEqual({ before: 1, outcome: { status: 'cancelled', reason: 'cancelled' }, after: 0 });
+  await expect(page.locator('[data-micro-mascot-layer]')).toHaveCount(0);
+});

@@ -1,11 +1,11 @@
-// Assembles the static site into site/ from the committed pages and the built engine.
-// Usage: npm run site   (SITE_URL sets another address, for example a GitHub Pages project path)
+// Run `npm run site` to gather engine and pages in site/.
+// Bound for another address? Set SITE_URL before the flight.
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// The address written in the committed pages. Links between pages and assets are relative, so only
-// canonical, Open Graph and sitemap URLs depend on it.
+// Page to page, a relative path will do.
+// Canonical links, social cards and the sitemap need the full address from you.
 const CANONICAL = 'https://ebiks.day/';
 const target = new URL(process.env.SITE_URL || CANONICAL);
 if (target.protocol !== 'https:') target.protocol = 'https:';

@@ -18,13 +18,15 @@ test('landing keeps several visitors busy without touching layout or input', asy
   await expect(layers).toHaveCount(0);
   await expect(page.locator('#pause')).toHaveAttribute('aria-pressed', 'true');
 
-  // Greetings play on request, even while the Ebiks are paused.
+  // The cast is paused, the rails are bare.
+  // Say hi and Drop should still be there.
   await page.getByRole('button', { name: 'Say hi to Drop' }).click();
   await expect(page.locator('[data-micro-mascot-layer="card-drop"]')).toHaveCount(1);
   await expect(page.locator('#hello-status')).toContainText('Drop says hi');
   await expect(page.locator('[data-micro-mascot-layer="card-drop"]')).toHaveCount(0, { timeout: 10000 });
 
-  // Exit demonstrations play on request, even while the cast is paused.
+  // Though all the wandering feet may stop,
+  // a press of Play should still go pop.
   await page.evaluate(() => document.querySelector('#exits').scrollIntoView({ behavior: 'instant' }));
   await page.locator('[data-play="pop"]').click();
   await expect(page.locator('[data-micro-mascot-layer="exit-pop"]')).toHaveCount(1);
@@ -38,4 +40,24 @@ test('landing keeps the Ebiks backstage under reduced motion', async ({ page }) 
   await expect(page.locator('#calm')).toBeVisible();
   await page.waitForTimeout(2500);
   await expect(page.locator('[data-micro-mascot-layer]')).toHaveCount(0);
+});
+
+test('scroll modes share one tab stop and follow the arrow keys', async ({ page }) => {
+  await page.goto('/');
+  const follow = page.getByRole('radio', { name: 'Follow' });
+  const cancel = page.getByRole('radio', { name: 'Cancel' });
+  await follow.focus();
+  await expect(follow).toBeChecked();
+  for (const [key, choice] of [['ArrowRight', cancel], ['ArrowDown', follow], ['ArrowLeft', cancel], ['ArrowUp', follow]]) {
+    await page.keyboard.press(key);
+    await expect(choice).toBeChecked();
+    await expect(choice).toBeFocused();
+  }
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'engine guide' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(follow).toBeFocused();
+  await cancel.click();
+  await expect(cancel).toBeChecked();
+  await expect(follow).not.toBeChecked();
 });
