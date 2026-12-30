@@ -5,24 +5,23 @@ import { MascotEngine, dissolve, dive, headingEdge, headingVisitor, peekaboo, po
 import { cast } from './cast.js';
 
 const CAST = { maxActiveEvents: 7, spawnInterval: [300, 1000], pointerRadius: 26 };
-// Scale the drawing for the show.
 // In px per ms, how fast should footsteps go?
-const SCALE = 1.5;
 const WALK = .11;
 const RUN = .3;
 
 const colors = Object.fromEntries(cast.map(member => [member.id, member.color]));
-const tint = ({ mascot }) => colors[mascot] ?? '#1f2421';
+const tint = ({ mascot }) => colors[mascot] ?? '#1e3028';
 const exits = () => ({ retreat: retreat(), dissolve: dissolve({ color: tint }), dive: dive({ color: tint }), pop: pop({ color: tint }) });
 
-// The hand that draws each face you see
-// draws every passing SVG.
+// Each portrait has a card, a hue,
+// a name, a verse, a wave for you.
 const cards = document.querySelector('#cast-cards');
 for (const member of cast) {
   const item = document.createElement('li');
   item.className = 'card';
   item.dataset.habitat = 'edge';
-  const figure = member.mascot.render(document);
+  item.style.background = member.background;
+  const figure = member.portrait(document);
   figure.setAttribute('aria-hidden', 'true');
   const name = document.createElement('h3');
   name.textContent = member.name;
@@ -164,7 +163,7 @@ const all = selector => [...document.querySelectorAll(selector)];
 
 function createCast(scroll) {
   const engine = new MascotEngine({ ...CAST, scroll });
-  for (const member of cast) engine.registerMascot(member.id, { ...member.mascot, scale: SCALE });
+  for (const member of cast) engine.registerMascot(member.id, member.mascot);
   for (const [id, exit] of Object.entries(exits())) engine.registerExit(id, exit);
   engine.registerBehavior('dash', dash());
   engine.registerBehavior('stroll', { ...stroll(), weight: 2 });
@@ -189,7 +188,7 @@ function createCast(scroll) {
 
 function createShowcase(scroll) {
   const engine = new MascotEngine({ scroll, maxActiveEvents: 4, pointerRadius: 0 });
-  for (const member of cast) engine.registerMascot(member.id, { ...member.mascot, scale: SCALE });
+  for (const member of cast) engine.registerMascot(member.id, member.mascot);
   for (const [id, exit] of Object.entries(exits())) engine.registerExit(id, exit);
   for (const element of all('[data-exit]')) {
     const name = element.dataset.exit;
@@ -249,6 +248,26 @@ for (const button of all('[data-hello]')) {
     const visit = exhibit.trigger({ habitat: `card-${id}`, behavior: 'greet', mascot: id });
     if (visit) helloStatus.textContent = `${name} says hi from way up high!`;
     else if (reduced.matches) helloStatus.textContent = `Reduced motion is on today. ${name} sends a written wave your way.`;
+  });
+}
+
+// The verse below can stay on screen.
+// Copy takes the code, crisp and clean.
+const copyStatus = document.querySelector('#copy-status');
+for (const button of all('.copy')) {
+  button.addEventListener('click', async () => {
+    const code = button.parentElement.querySelector('code');
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      button.textContent = 'Copied';
+      copyStatus.textContent = 'Copied to the clipboard.';
+      setTimeout(() => { button.textContent = 'Copy'; copyStatus.textContent = ''; }, 1600);
+    } catch {
+      // No clipboard here? Then all is not lost:
+      // select it for you, at one keystroke’s cost.
+      getSelection().selectAllChildren(code);
+      copyStatus.textContent = 'The code is selected. Press Ctrl+C or Command+C.';
+    }
   });
 }
 

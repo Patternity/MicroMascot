@@ -1,0 +1,30 @@
+/* Three typefaces, a palette, a line:
+   both of the pages share this design. */
+@font-face { font-family: Fredoka; src: url("fredoka-latin-wght-normal.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Nunito Sans"; src: url("nunito-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("jetbrains-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+:root {
+  --paper: #fffaf0; --mint: #e3f3e6; --card: #fffdf7; --ink: #1e3028; --muted: #55605a; --soft: #3f4842;
+  --line: #cfd6c9; --green: #207751; --gold: #ffd143;
+  --display: Fredoka, system-ui, sans-serif;
+  --text: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.6 var(--text); }
+a { color: var(--green); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+.brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; font: 700 34px/1 var(--display); letter-spacing: -.02em; }
+
+/* A two-pixel outline, a shadow of four.
+   Press it: it sinks to the floor. */
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 24px; border: 2px solid var(--ink); border-radius: 14px; background: var(--card); box-shadow: 0 4px 0 var(--ink); color: var(--ink); font: 550 18px/1 var(--display); text-decoration: none; word-spacing: .08em; cursor: pointer; }
+.button:hover:not(:disabled) { background: var(--mint); }
+.button:active:not(:disabled) { translate: 0 2px; box-shadow: 0 2px 0 var(--ink); }
+.button.primary { background: var(--gold); }
+.button.primary:hover:not(:disabled) { background: #ffdc6e; }
+.button.small { min-height: 41px; padding: 0 15px; border-radius: 28px / 20.5px; box-shadow: 0 2px 0 var(--ink); font-size: 17px; }
+.button.small:active:not(:disabled) { translate: 0 1px; box-shadow: 0 1px 0 var(--ink); }
+.button:disabled { background: transparent; box-shadow: none; border-color: #aab1a9; color: #626c65; cursor: default; }
+.card { padding: 26px; background: var(--card); border: 2px solid var(--ink); border-radius: 22px; box-shadow: 0 4px 0 var(--ink); }

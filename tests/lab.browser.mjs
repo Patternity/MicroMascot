@@ -66,3 +66,15 @@ test('paused manual visits stay manual and reduced motion blocks previews', asyn
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(page.locator('[data-exit=dive]')).toBeEnabled();
 });
+
+test('every Ebik of the cast can take the lab stage', async ({ page }) => {
+  const choices = page.locator('#mascot option');
+  await expect(choices).toHaveText(['Sprout', 'Orbiter', 'Bug', 'Bolt', 'Finch']);
+  for (const id of await choices.evaluateAll(options => options.map(option => option.value))) {
+    await page.selectOption('#mascot', id);
+    await page.click('[data-preview=run]');
+    await expect(page.locator('[data-micro-mascot-layer] svg')).toHaveCount(1);
+    await page.click('#stop');
+    await expect(page.locator('[data-micro-mascot-layer]')).toHaveCount(0);
+  }
+});
