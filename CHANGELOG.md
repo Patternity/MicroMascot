@@ -12,6 +12,11 @@ With it, guests pause and don’t run on.<br>
 For your own words, pass a `label` in.<br>
 For shy ones, `onPointerNear: 'cancel'` will win.
 
+Where a heading or path comes to an end,<br>
+guests used to be sliced. Now they fade and blend.<br>
+Set `ends` on a habitat, `'fade'` or `'clip'`,<br>
+to choose how they go when they finish the trip.
+
 ## [0.2.1](https://github.com/Patternity/MicroMascot/releases/tag/v0.2.1) · 2026-12-29
 
 One check per exit. If it throws,<br>

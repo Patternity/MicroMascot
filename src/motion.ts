@@ -4,6 +4,8 @@ export interface RenderOptions {
   layerIndex: number;
   /** Use document coordinates to set the stage. The layer travels with the page. */
   follow: boolean;
+  /** Fade the guest at the ends of the stage, not cut it at an unseen wall. */
+  fade: boolean;
   /** `BehaviorContext.exit` calls here when it’s time to disappear. */
   exit(name?: string): Promise<void>;
 }
@@ -24,6 +26,17 @@ export function renderEvent(
     zIndex: String(options.layerIndex), width: bounds.width + 'px', height: bounds.height + 'px',
     left: bounds.left + (options.follow ? view.scrollX : 0) + 'px', top: bounds.top + (options.follow ? view.scrollY : 0) + 'px',
   });
+
+  // An end in open space fades step by step.
+  // At the window’s edge, a clean cut is kept.
+  if (options.fade) {
+    const length = Math.min(size.width, bounds.width / 4);
+    const left = bounds.left > 1 ? length : 0;
+    const right = bounds.left + bounds.width < document.documentElement.clientWidth - 1 ? length : 0;
+    if (left || right) {
+      layer.style.maskImage = `linear-gradient(to right, transparent, #000 ${left}px, #000 calc(100% - ${right}px), transparent)`;
+    }
+  }
 
   // The layer clips, the mover goes.
   // The actor takes the final bow.
@@ -177,7 +190,7 @@ export function renderEvent(
   function exitContext(exitSignal: AbortSignal, reason: string, random: () => number, margin: number): ExitContext {
     // Give the sparks a margin past the edge to fly.
     // The lines below stay put as they go by.
-    Object.assign(layer.style, { overflow: 'clip', overflowClipMargin: margin + 'px' });
+    Object.assign(layer.style, { maskImage: 'none', overflow: 'clip', overflowClipMargin: margin + 'px' });
     const stage = document.createElement('div');
     Object.assign(stage.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
     mover.append(stage);

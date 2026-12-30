@@ -161,6 +161,12 @@ or `undefined` if there’s no place.<br>
 To start, the guest must fit inside<br>
 and the whole stage must be in view.
 
+On a path or a heading the ends are thin air,<br>
+so a guest melts away as it steps out of there.<br>
+Behind buttons and regions the cut is clean.<br>
+Set `ends: 'fade'` or `'clip'` to choose the scene.<br>
+At the edge of the window it always clips.
+
 Keep reading rooms and busy forms clear.<br>
 No page-wide stage. A little ledge will do.<br>
 The engine checks the bounds you give.<br>

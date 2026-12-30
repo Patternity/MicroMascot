@@ -505,3 +505,30 @@ test('a habitat can keep its guests shy, and a blank label is refused', async ({
     try { window.testEngine({ attribution }); return 'accepted'; } catch (error) { return error.name; }
   }))).toEqual(['RangeError', 'RangeError', 'RangeError']);
 });
+
+test('guests fade at open ends and clip at walls and at the window edge', async ({ page }) => {
+  await fixture(page);
+  const masks = await page.evaluate(() => {
+    const engine = window.testEngine({ maxActiveEvents: 9 });
+    engine.registerBehavior('hold', { run: context => { context.place({ x: 0, y: 0 }); return context.wait(20000); } });
+    const mask = (id, type, left, width, ends) => {
+      const element = document.createElement('div');
+      element.style.cssText = `position:fixed;top:300px;height:20px;left:${left}px;width:${width}px`;
+      document.body.append(element);
+      engine.registerHabitat({ id, element, type, behaviors: ['hold'], ...(ends && { ends }) });
+      engine.trigger({ habitat: id, mascot: 'plain' });
+      return document.querySelector(`[data-micro-mascot-layer="${id}"]`).style.maskImage;
+    };
+    const full = document.documentElement.clientWidth;
+    const result = {
+      heading: mask('a', 'heading', 40, 300), path: mask('b', 'horizontal-path', 40, 300), region: mask('c', 'decorative-region', 40, 300),
+      whole: mask('d', 'horizontal-path', 0, full), clip: mask('e', 'heading', 40, 300, 'clip'), fade: mask('f', 'decorative-region', 40, 300, 'fade'),
+      flush: mask('g', 'heading', 0, 300),
+    };
+    engine.destroy();
+    return result;
+  });
+  for (const name of ['heading', 'path', 'fade']) expect(masks[name]).toMatch(/15px.*100% - 15px/);
+  for (const name of ['region', 'whole', 'clip']) expect(masks[name]).toBe('');
+  expect(masks.flush).toMatch(/ 0px.*100% - 15px/);
+});

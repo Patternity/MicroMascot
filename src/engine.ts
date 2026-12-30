@@ -225,7 +225,7 @@ export class MascotEngine {
   }
 
   private execute(candidate: Candidate): EventHandle {
-    const { bounds, size, mascot, selection, behavior } = candidate;
+    const { bounds, size, mascot, habitat, selection, behavior } = candidate;
     const controller = new AbortController();
     let resolve!: (outcome: EventOutcome) => void;
     const finished = new Promise<EventOutcome>(done => { resolve = done; });
@@ -233,6 +233,7 @@ export class MascotEngine {
     const rendering = renderEvent(this.document!, bounds, size, mascot, selection, controller.signal, {
       layerIndex: this.options.layerIndex ?? 2,
       follow: this.follow,
+      fade: (habitat.ends ?? (habitat.type === 'horizontal-path' || habitat.type === 'heading' ? 'fade' : 'clip')) === 'fade',
       exit: async name => {
         if (event.exiting) return;
         const exit = this.selectExit(event, 'behavior', name);

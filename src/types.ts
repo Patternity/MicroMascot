@@ -28,6 +28,14 @@ export interface Habitat {
   geometry?: GeometryResolver;
   avoidFocus?: boolean;
   onPointerNear?: 'cancel' | 'ignore';
+  /**
+   * How do guests cross the left and right ends of the stage?
+   * `'fade'` lets them melt into the page.
+   * `'clip'` cuts clean, as behind a wall.
+   * Paths and headings fade by default. The others clip them all.
+   * An end at the edge of the window always clips.
+   */
+  ends?: 'fade' | 'clip';
 }
 
 export interface EventRequest { mascot?: string; habitat?: string; behavior?: string }
