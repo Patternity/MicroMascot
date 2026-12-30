@@ -69,3 +69,17 @@ test('Copy hands over the code beside it', async ({ page, context }) => {
   await expect(page.locator('#copy-status')).toContainText('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('npm install @patternity/micromascot');
 });
+
+test('every badge snippet points at a file we serve', async ({ page }) => {
+  await page.goto('/');
+  const cards = page.locator('#support .card');
+  await expect(cards).toHaveCount(4);
+  for (const code of await cards.locator('code').allTextContents()) {
+    expect(code).toContain('https://ebiks.day/');
+    const [, file] = code.match(/src="https:\/\/ebiks\.day\/([^"]+)"/) ?? [];
+    if (file) expect((await page.request.get(`/${file}`)).status()).toBe(200);
+  }
+  for (const image of await cards.locator('img').all()) {
+    await expect.poll(() => image.evaluate(node => node.naturalWidth)).toBeGreaterThan(0);
+  }
+});

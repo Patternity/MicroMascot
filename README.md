@@ -303,6 +303,16 @@ Run `npm run brand` to bring the pictures up to date, too.
 [Nunito Sans](https://github.com/Fonthausen/NunitoSans) for text · [license](brand/OFL-nunito-sans.txt)<br>
 [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) for code · [license](brand/OFL-jetbrains-mono.txt)
 
+## Support the project
+
+Ebiks are free to live on your website without any mandatory branding or attribution.
+If you enjoy the project and want to help more people discover it,
+[take a badge, a banner, an icon](https://ebiks.day/#support) or add this line to your README:
+
+```markdown
+Powered by [Ebiks](https://ebiks.day/)
+```
+
 ## Related implementations
 
 Other little feet have crossed the glass.<br>
