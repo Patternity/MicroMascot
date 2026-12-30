@@ -5,7 +5,7 @@
 
 **Your page. Our stage.**
 
-![Sprout and Finch perch on a card while Bolt peeks out. Drop and Orbiter walk below.](brand/og.png)
+![Sprout winks over a code window. Finch and Bolt stand beside it.](brand/og.png)
 
 We’re Ebiks. Every line you see<br>
 could be a tightrope built for three.<br>
@@ -298,7 +298,10 @@ run the workflow once by hand.
 Change the cast, the card or the mark you drew?<br>
 Run `npm run brand` to bring the pictures up to date, too.
 
-**Heading typeface** · [Fredoka](https://github.com/hafontia/Fredoka-One) · [SIL Open Font License](brand/OFL-fredoka.txt)
+**Typefaces** · SIL Open Font License<br>
+[Fredoka](https://github.com/hafontia/Fredoka-One) for headings and buttons · [license](brand/OFL-fredoka.txt)<br>
+[Nunito Sans](https://github.com/Fonthausen/NunitoSans) for text · [license](brand/OFL-nunito-sans.txt)<br>
+[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) for code · [license](brand/OFL-jetbrains-mono.txt)
 
 ## Related implementations
 

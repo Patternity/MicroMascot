@@ -19,11 +19,11 @@ test('landing keeps several visitors busy without touching layout or input', asy
   await expect(page.locator('#pause')).toHaveAttribute('aria-pressed', 'true');
 
   // The cast is paused, the rails are bare.
-  // Say hi and Drop should still be there.
-  await page.getByRole('button', { name: 'Say hi to Drop' }).click();
-  await expect(page.locator('[data-micro-mascot-layer="card-drop"]')).toHaveCount(1);
-  await expect(page.locator('#hello-status')).toContainText('Drop says hi');
-  await expect(page.locator('[data-micro-mascot-layer="card-drop"]')).toHaveCount(0, { timeout: 10000 });
+  // Say hi and Bug should still be there.
+  await page.getByRole('button', { name: 'Say hi to Bug' }).click();
+  await expect(page.locator('[data-micro-mascot-layer="card-bug"]')).toHaveCount(1);
+  await expect(page.locator('#hello-status')).toContainText('Bug says hi');
+  await expect(page.locator('[data-micro-mascot-layer="card-bug"]')).toHaveCount(0, { timeout: 10000 });
 
   // Though all the wandering feet may stop,
   // a press of Play should still go pop.
@@ -54,10 +54,18 @@ test('scroll modes share one tab stop and follow the arrow keys', async ({ page 
     await expect(choice).toBeFocused();
   }
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'engine guide' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Copy the install command' })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(follow).toBeFocused();
   await cancel.click();
   await expect(cancel).toBeChecked();
   await expect(follow).not.toBeChecked();
+});
+
+test('Copy hands over the code beside it', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Copy the install command' }).click();
+  await expect(page.locator('#copy-status')).toContainText('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('npm install @patternity/micromascot');
 });

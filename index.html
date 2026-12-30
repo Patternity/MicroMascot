@@ -16,18 +16,20 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Ebiks. Your page. Our stage. A cat and a bird perch on a card. A robot peeks out above a raindrop and a tiny spacecraft.">
+<meta property="og:image:alt" content="Ebiks. Your page. Our stage. A green cat winks over a code window. A yellow bird and a purple robot stand beside it.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Ebiks. Your page. Our stage.">
 <meta name="twitter:description" content="We’re Ebiks. Every line you see could be a tightrope built for three. Scroll slowly. See those ears poke through? That button’s playing peekaboo.">
 <meta name="twitter:image" content="https://ebiks.day/brand/og.png">
-<meta name="twitter:image:alt" content="Ebiks. Your page. Our stage. A cat and a bird perch on a card. A robot peeks out above a raindrop and a tiny spacecraft.">
+<meta name="twitter:image:alt" content="Ebiks. Your page. Our stage. A green cat winks over a code window. A yellow bird and a purple robot stand beside it.">
 <meta property="vk:image" content="https://ebiks.day/brand/og.png">
 <meta name="theme-color" content="#ffd143">
 <link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="brand/mark.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <link rel="preload" href="brand/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="brand/nunito-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="brand/theme.css">
 <link rel="stylesheet" href="landing/landing.css">
 </head>
 <body>
@@ -35,36 +37,42 @@
 
 <header class="top">
   <div class="wrap top-row">
-    <a class="brand" href="#main"><img src="brand/mark.svg" alt="" width="36" height="36">Ebiks</a>
+    <a class="brand" href="#main"><img src="brand/mark.svg" alt="" width="43" height="43">Ebiks</a>
     <nav aria-label="Sections">
       <a class="nav-link" data-habitat="hideout" href="#cast">Meet the Ebiks</a>
       <a class="nav-link" data-habitat="hideout" href="#manners">Manners</a>
       <a class="nav-link" data-habitat="hideout" href="#engine">For developers</a>
-      <a class="nav-link" data-habitat="hideout" href="demo/">Lab</a>
+      <a class="nav-link" data-habitat="hideout" href="demo/">Lab <svg class="arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 10.5 10.5 1.5M3.5 1.5h7v7"/></svg></a>
     </nav>
+    <a class="button github" data-habitat="hideout" href="https://github.com/Patternity/MicroMascot"><svg viewBox="0 0 19 18" width="19" height="18" aria-hidden="true"><path fill="currentColor" d="M9.17 0C6.99 0.01 4.88 0.80 3.23 2.22C1.57 3.64 0.47 5.59 0.12 7.75C-0.23 9.90 0.18 12.11 1.30 13.98C2.42 15.85 4.17 17.27 6.23 17.98C6.69 18.06 6.86 17.78 6.86 17.54V15.78C4.34 16.32 3.79 14.68 3.79 14.68C3.37 13.63 2.78 13.36 2.78 13.36C1.94 12.78 2.85 12.79 2.85 12.79C3.77 12.86 4.26 13.75 4.26 13.75C5.10 15.16 6.43 14.76 6.93 14.51C7.02 13.92 7.25 13.50 7.52 13.27C5.47 13.04 3.32 12.25 3.32 8.70C3.32 7.69 3.68 6.87 4.27 6.22C4.18 5.99 3.86 5.05 4.36 3.78C4.36 3.78 5.14 3.52 6.91 4.73C8.42 4.32 10.02 4.32 11.53 4.73C13.30 3.52 14.08 3.78 14.08 3.78C14.58 5.05 14.26 5.99 14.17 6.22C14.76 6.87 15.12 7.69 15.12 8.70C15.12 12.25 12.96 13.04 10.91 13.27C11.24 13.56 11.54 14.11 11.54 14.98V17.54C11.54 17.79 11.71 18.07 12.18 17.98C14.24 17.26 15.99 15.84 17.11 13.96C18.23 12.08 18.64 9.87 18.28 7.71C17.92 5.56 16.81 3.60 15.14 2.18C13.47 0.77 11.36 0.00 9.17 0Z"/></svg>GitHub</a>
   </div>
 </header>
 
 <main id="main">
-  <section class="hero wrap">
-    <h1 data-habitat="heading">Your page.<br>Our stage.</h1>
-    <p class="lead">We’re Ebiks. Every line<br>is yours to read and mine<br>to walk. Two ears in view?<br>Scroll slowly. Peekaboo!</p>
-    <div class="cta">
-      <a class="button primary" data-habitat="hideout" href="#cast">Meet your first Ebik</a>
-      <a class="button" data-habitat="hideout" href="#install">Add an Ebik to your site</a>
+  <section class="hero">
+    <div class="wrap hero-row">
+      <div>
+        <h1 data-habitat="heading">Your page.<br><span class="ours">Our stage.</span></h1>
+        <p class="lead">We’re Ebiks. Tiny companions that walk your headings, peek out from buttons, and stay out of your way.</p>
+        <div class="cta">
+          <a class="button primary" href="#cast">Meet the Ebiks <svg class="arrow" viewBox="0 0 14 16" aria-hidden="true"><path d="M7 1v14M1.5 9.5 7 15l5.5-5.5"/></svg></a>
+          <a class="button" data-habitat="hideout" href="#install"><span class="icon" aria-hidden="true">&lt;/&gt;</span>Add to your site</a>
+        </div>
+        <div class="live" role="group" aria-label="Ebiks on this page">
+          <p class="count" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="count">0</span> out to play</p>
+          <button type="button" id="pause" aria-pressed="false">Pause the Ebiks</button>
+        </div>
+        <p class="calm" id="calm" hidden>Reduced motion is on. We’ll stay out of sight<br>and save our tightrope act for another night.</p>
+      </div>
+      <img class="hero-art" src="landing/hero.svg" width="590" height="455" alt="Sprout the cat winks over a code window. Finch the bird and Bolt the robot stand beside it.">
     </div>
-    <div class="live" role="group" aria-label="Ebiks on this page">
-      <p class="count" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="count">0</span> out to play</p>
-      <button type="button" class="button small" id="pause" aria-pressed="false">Pause the Ebiks</button>
-    </div>
-    <p class="calm" id="calm" hidden>Reduced motion is on. We’ll stay out of sight<br>and save our tightrope act for another night.</p>
     <div class="stage" data-habitat="rail" aria-hidden="true"></div>
   </section>
 
   <section class="band" id="cast" aria-labelledby="cast-title">
     <div class="wrap">
       <h2 id="cast-title" data-habitat="heading">Meet the Ebiks</h2>
-      <p class="section-lead">Five little faces in a row.<br>Press <strong>Say hi</strong> and up we go.</p>
+      <p class="section-lead">Five little faces in a row. Press <strong>Say hi</strong> and up we go.</p>
       <ul class="cards cast" id="cast-cards"></ul>
       <p class="calm" id="hello-status" role="status"></p>
     </div>
@@ -150,8 +158,8 @@
   <section class="band" id="install" aria-labelledby="install-title">
     <div class="wrap">
     <h2 id="install-title" data-habitat="heading">Add an Ebik to your website</h2>
-    <pre class="code" data-habitat="edge"><code>npm install @patternity/micromascot</code></pre>
-    <pre class="code" data-habitat="hideout"><code>import { MascotEngine, runner, pop } from '@patternity/micromascot';
+    <div class="snippet"><pre class="code" data-habitat="edge"><code>npm install @patternity/micromascot</code></pre><button type="button" class="copy" aria-label="Copy the install command">Copy</button></div>
+    <div class="snippet"><pre class="code" data-habitat="hideout"><code>import { MascotEngine, runner, pop } from '@patternity/micromascot';
 
 const engine = new MascotEngine({ scroll: 'follow', pointerRadius: 24 });
 engine.registerMascot('dot', { width: 14, height: 14, render: drawDot });
@@ -161,7 +169,8 @@ engine.registerHabitat({
   id: 'divider', element: document.querySelector('hr'),
   type: 'horizontal-path', behaviors: ['run'],
 });
-engine.start();</code></pre>
+engine.start();</code></pre><button type="button" class="copy" aria-label="Copy the example">Copy</button></div>
+    <p class="skip" id="copy-status" role="status"></p>
     <p class="section-lead">Give me an <code>&lt;hr&gt;</code> to cross, a <code>drawDot</code> of my own<br>that makes a fresh SVG each time I’m shown.<br>Find <code>registerMascot</code> and the full API in the <a href="https://github.com/Patternity/MicroMascot#micromascot-engine">engine guide</a>,<br>React, Vue and Svelte in the <a href="https://github.com/Patternity/MicroMascot/blob/main/examples/README.md">examples</a> side by side.<br>Try every step and exit in the <a href="demo/">lab</a>.</p>
     </div>
   </section>
