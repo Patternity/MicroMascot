@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 · Unreleased
+## [0.3.0](https://github.com/Patternity/MicroMascot/releases/tag/v0.3.0) · 2026-12-30
 
 Ask, and a guest will share its door:<br>
 `attribution: true`, and nothing more.<br>

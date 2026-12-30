@@ -1,5 +1,14 @@
 # MicroMascot · A log in two acts
 
+## 0.3.0 · 30 December 2026
+
+A right-click menu, off till you say.<br>
+At open ends guests fade away.<br>
+Badges for those who want to share.<br>
+No one has to. We don’t mind. It’s fair.
+
+[Release](https://github.com/Patternity/MicroMascot/releases/tag/v0.3.0) · [Badges](https://ebiks.day/#support)
+
 ## 0.2.1 · 29 December 2026
 
 One check per exit, one last bow.<br>
