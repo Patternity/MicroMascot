@@ -15,7 +15,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'site');
 await rm(out, { recursive: true, force: true });
 await mkdir(path.join(out, 'brand'), { recursive: true });
-for (const directory of ['demo', 'dist', 'landing']) await cp(path.join(root, directory), path.join(out, directory), { recursive: true });
+for (const directory of ['badges', 'demo', 'dist', 'landing']) await cp(path.join(root, directory), path.join(out, directory), { recursive: true });
 for (const file of ['mark.svg', 'og.png', 'favicon-32.png', 'apple-touch-icon.png', 'theme.css',
   'fredoka-latin-wght-normal.woff2', 'nunito-sans-latin-wght-normal.woff2', 'jetbrains-mono-latin-wght-normal.woff2',
   'OFL-fredoka.txt', 'OFL-nunito-sans.txt', 'OFL-jetbrains-mono.txt']) {
