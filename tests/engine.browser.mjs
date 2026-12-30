@@ -416,3 +416,92 @@ test('stopping an unresponsive exit clears its deadline immediately', async ({ p
   expect(result).toEqual({ before: 1, outcome: { status: 'cancelled', reason: 'cancelled' }, after: 0 });
   await expect(page.locator('[data-micro-mascot-layer]')).toHaveCount(0);
 });
+
+async function visitor(page, options, habitat = {}) {
+  await fixture(page);
+  await page.mouse.move(900, 700);
+  await page.evaluate(([options, habitat]) => {
+    const engine = window.engine = window.testEngine({ pointerRadius: 24, ...options });
+    const element = document.querySelector('#surface-0');
+    engine.registerBehavior('still', { run: context => { context.place({ x: 80, y: 10 }); return context.wait(20000); } });
+    engine.registerBehavior('cross', { run: context => context.move([{ x: 80, y: 10 }, { x: 180, y: 10 }], { duration: 2000 }) });
+    engine.registerHabitat({ id: 'perch', element, type: 'decorative-region', behaviors: ['still', 'cross'], ...habitat });
+    window.nativeMenus = 0;
+    window.addEventListener('contextmenu', event => { if (!event.defaultPrevented) window.nativeMenus++; });
+    element.style.pointerEvents = 'auto';
+  }, [options, habitat]);
+  return behavior => page.evaluate(behavior => Boolean(engine.trigger({ habitat: 'perch', behavior, mascot: 'plain' })), behavior);
+}
+const GUEST = [127, 192];
+
+test('attribution stays off by default and guests still avoid the pointer', async ({ page }) => {
+  const visit = await visitor(page, {});
+  expect(await visit('still')).toBe(true);
+  await page.mouse.move(...GUEST);
+  await expect(page.locator('[data-micro-mascot-layer]')).toHaveCount(0);
+  await page.mouse.click(...GUEST, { button: 'right' });
+  await expect(page.locator('[data-micro-mascot-menu]')).toHaveCount(0);
+  expect(await page.evaluate(() => nativeMenus)).toBe(1);
+});
+
+test('attribution offers one link on the guest and leaves other clicks alone', async ({ page }) => {
+  const visit = await visitor(page, { attribution: true });
+  expect(await visit('still')).toBe(true);
+  const menu = page.getByRole('menu');
+  await page.mouse.click(60, 192, { button: 'right' });
+  await expect(menu).toHaveCount(0);
+  expect(await page.evaluate(() => nativeMenus)).toBe(1);
+  await page.mouse.click(...GUEST, { button: 'right' });
+  const link = page.getByRole('menuitem', { name: 'Get your own Ebik' });
+  await expect(link).toBeFocused();
+  await expect(link).toHaveAttribute('href', 'https://ebiks.day/#install');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  expect(await page.evaluate(() => nativeMenus)).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await page.mouse.click(...GUEST, { button: 'right' });
+  await expect(menu).toHaveCount(1);
+  await page.mouse.click(600, 600);
+  await expect(menu).toHaveCount(0);
+  // A dialog over the guest keeps its own right click.
+  await page.evaluate(() => {
+    const cover = document.createElement('div');
+    cover.id = 'cover';
+    cover.style.cssText = 'position:fixed;inset:0;z-index:50';
+    document.body.append(cover);
+  });
+  await page.mouse.click(...GUEST, { button: 'right' });
+  await expect(menu).toHaveCount(0);
+  await page.evaluate(() => document.querySelector('#cover').remove());
+  await page.mouse.click(...GUEST, { button: 'right' });
+  await expect(menu).toHaveCount(1);
+  await page.evaluate(() => engine.destroy());
+  await expect(menu).toHaveCount(0);
+});
+
+test('with attribution a guest pauses under the pointer and moves on after it', async ({ page }) => {
+  const visit = await visitor(page, { attribution: { label: 'Adopt me' } });
+  expect(await visit('cross')).toBe(true);
+  const left = () => page.evaluate(() => document.querySelector('[data-micro-mascot-layer] svg')?.getBoundingClientRect().left);
+  const now = await left();
+  await page.mouse.move(now + 8, GUEST[1]);
+  await page.mouse.move(await left() + 8, GUEST[1]);
+  const held = await left();
+  await page.waitForTimeout(300);
+  expect(await left()).toBe(held);
+  await page.mouse.click(held + 8, GUEST[1], { button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Adopt me' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.mouse.move(900, 700);
+  await expect(page.locator('[data-micro-mascot-layer]')).toHaveCount(0);
+});
+
+test('a habitat can keep its guests shy, and a blank label is refused', async ({ page }) => {
+  const visit = await visitor(page, { attribution: true }, { onPointerNear: 'cancel' });
+  expect(await visit('still')).toBe(true);
+  await page.mouse.move(...GUEST);
+  await expect(page.locator('[data-micro-mascot-layer]')).toHaveCount(0);
+  expect(await page.evaluate(() => [{ label: ' ' }, 'yes', null].map(attribution => {
+    try { window.testEngine({ attribution }); return 'accepted'; } catch (error) { return error.name; }
+  }))).toEqual(['RangeError', 'RangeError', 'RangeError']);
+});

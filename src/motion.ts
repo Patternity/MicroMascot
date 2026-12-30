@@ -137,6 +137,33 @@ export function renderEvent(
     rejectTimers(signal.reason ?? new DOMException('Activity finished', 'AbortError'));
   }
 
+  /** Does this point touch the part of the guest on show? */
+  function contains({ x, y }: Point) {
+    if (mover.style.visibility !== 'visible') return false;
+    return [mover, layer].every(element => {
+      const box = element.getBoundingClientRect();
+      return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+    });
+  }
+
+  /** Is the guest on top at this point, or does a dialog hide it from sight? */
+  function onTop({ x, y }: Point) {
+    layer.inert = false;
+    mover.style.pointerEvents = 'auto';
+    const hit = document.elementFromPoint(x, y);
+    mover.style.pointerEvents = 'none';
+    layer.inert = true;
+    return mover.contains(hit);
+  }
+
+  /** Hold the step while a pointer rests here. Let it go when the way is clear. */
+  function hold(held: boolean) {
+    for (const animation of moves) {
+      if (held && animation.playState === 'running') animation.pause();
+      else if (!held && animation.playState === 'paused') animation.play();
+    }
+  }
+
   /** Half or more within the frame? There’s room to play the exit game. */
   function visible() {
     if (mover.style.visibility !== 'visible') return false;
@@ -195,5 +222,5 @@ export function renderEvent(
     if (Math.abs(placed.left - bounds.left) >= .5) layer.style.left = parseFloat(layer.style.left) + bounds.left - placed.left + 'px';
     if (Math.abs(placed.top - bounds.top) >= .5) layer.style.top = parseFloat(layer.style.top) + bounds.top - placed.top + 'px';
   }
-  return { context, layer, currentBounds, halt, visible, exitContext, hide, dispose };
+  return { context, layer, currentBounds, halt, visible, contains, onTop, hold, exitContext, hide, dispose };
 }

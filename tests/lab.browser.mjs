@@ -78,3 +78,15 @@ test('every Ebik of the cast can take the lab stage', async ({ page }) => {
     await expect(page.locator('[data-micro-mascot-layer]')).toHaveCount(0);
   }
 });
+
+test('the lab shows the attribution menu once you turn it on', async ({ page }) => {
+  await page.selectOption('#attribution', 'on');
+  await page.click('[data-preview=visit]');
+  const guest = page.locator('[data-micro-mascot-layer] svg');
+  await expect(guest).toBeVisible();
+  await page.waitForTimeout(800);
+  const box = await guest.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Get your own Ebik' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/menu.png' });
+});

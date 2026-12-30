@@ -119,5 +119,13 @@ export interface EngineOptions {
   exitOn?: readonly string[];
   /** From cue to curtain, how long may we stay? By default, 1500 ms to slip away. */
   maxExitDuration?: number;
+  /**
+   * Off by default. When on, right-click or long-press a guest
+   * for a small menu with one link, `Get your own Ebik`.
+   * Guests hold still beneath the pointer, not run away in fright,
+   * unless a habitat sets `onPointerNear: 'cancel'`.
+   * Pass `label` to put the link in your own words.
+   */
+  attribution?: boolean | { label?: string };
   onError?(error: unknown): void;
 }
