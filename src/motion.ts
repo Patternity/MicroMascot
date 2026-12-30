@@ -4,6 +4,8 @@ export interface RenderOptions {
   layerIndex: number;
   /** Use document coordinates to set the stage. The layer travels with the page. */
   follow: boolean;
+  /** Fade the guest at the ends of the stage, not cut it at an unseen wall. */
+  fade: boolean;
   /** `BehaviorContext.exit` calls here when it’s time to disappear. */
   exit(name?: string): Promise<void>;
 }
@@ -24,6 +26,17 @@ export function renderEvent(
     zIndex: String(options.layerIndex), width: bounds.width + 'px', height: bounds.height + 'px',
     left: bounds.left + (options.follow ? view.scrollX : 0) + 'px', top: bounds.top + (options.follow ? view.scrollY : 0) + 'px',
   });
+
+  // An end in open space fades step by step.
+  // At the window’s edge, a clean cut is kept.
+  if (options.fade) {
+    const length = Math.min(size.width, bounds.width / 4);
+    const left = bounds.left > 1 ? length : 0;
+    const right = bounds.left + bounds.width < document.documentElement.clientWidth - 1 ? length : 0;
+    if (left || right) {
+      layer.style.maskImage = `linear-gradient(to right, transparent, #000 ${left}px, #000 calc(100% - ${right}px), transparent)`;
+    }
+  }
 
   // The layer clips, the mover goes.
   // The actor takes the final bow.
@@ -137,6 +150,33 @@ export function renderEvent(
     rejectTimers(signal.reason ?? new DOMException('Activity finished', 'AbortError'));
   }
 
+  /** Does this point touch the part of the guest on show? */
+  function contains({ x, y }: Point) {
+    if (mover.style.visibility !== 'visible') return false;
+    return [mover, layer].every(element => {
+      const box = element.getBoundingClientRect();
+      return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+    });
+  }
+
+  /** Is the guest on top at this point, or does a dialog hide it from sight? */
+  function onTop({ x, y }: Point) {
+    layer.inert = false;
+    mover.style.pointerEvents = 'auto';
+    const hit = document.elementFromPoint(x, y);
+    mover.style.pointerEvents = 'none';
+    layer.inert = true;
+    return mover.contains(hit);
+  }
+
+  /** Hold the step while a pointer rests here. Let it go when the way is clear. */
+  function hold(held: boolean) {
+    for (const animation of moves) {
+      if (held && animation.playState === 'running') animation.pause();
+      else if (!held && animation.playState === 'paused') animation.play();
+    }
+  }
+
   /** Half or more within the frame? There’s room to play the exit game. */
   function visible() {
     if (mover.style.visibility !== 'visible') return false;
@@ -150,7 +190,7 @@ export function renderEvent(
   function exitContext(exitSignal: AbortSignal, reason: string, random: () => number, margin: number): ExitContext {
     // Give the sparks a margin past the edge to fly.
     // The lines below stay put as they go by.
-    Object.assign(layer.style, { overflow: 'clip', overflowClipMargin: margin + 'px' });
+    Object.assign(layer.style, { maskImage: 'none', overflow: 'clip', overflowClipMargin: margin + 'px' });
     const stage = document.createElement('div');
     Object.assign(stage.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
     mover.append(stage);
@@ -195,5 +235,5 @@ export function renderEvent(
     if (Math.abs(placed.left - bounds.left) >= .5) layer.style.left = parseFloat(layer.style.left) + bounds.left - placed.left + 'px';
     if (Math.abs(placed.top - bounds.top) >= .5) layer.style.top = parseFloat(layer.style.top) + bounds.top - placed.top + 'px';
   }
-  return { context, layer, currentBounds, halt, visible, exitContext, hide, dispose };
+  return { context, layer, currentBounds, halt, visible, contains, onTop, hold, exitContext, hide, dispose };
 }

@@ -21,7 +21,7 @@ That paw print there is mine.
 
 # MicroMascot Engine
 
-**0.2.1** · [MIT](LICENSE) · ESM · TypeScript · No runtime dependencies
+**0.3.0** · [MIT](LICENSE) · ESM · TypeScript · No runtime dependencies
 
 A little engine sends us out<br>
 as SVGs to roam about.<br>
@@ -134,6 +134,7 @@ with these three things to find.
 | `scroll` | `'cancel'` | `'cancel'` or `'follow'` |
 | `layerIndex` | `2` | CSS z-index |
 | `maxExitDuration` | `1500` | ms |
+| `attribution` | `false` | boolean or `{ label }` |
 
 The draw begins with triples that can play.<br>
 A busy element is kept aside.<br>
@@ -159,6 +160,12 @@ Return `{ left, top, width, height }` in viewport space<br>
 or `undefined` if there’s no place.<br>
 To start, the guest must fit inside<br>
 and the whole stage must be in view.
+
+On a path or a heading the ends are thin air,<br>
+so a guest melts away as it steps out of there.<br>
+Behind buttons and regions the cut is clean.<br>
+Set `ends: 'fade'` or `'clip'` to choose the scene.<br>
+At the edge of the window it always clips.
 
 Keep reading rooms and busy forms clear.<br>
 No page-wide stage. A little ledge will do.<br>
@@ -222,6 +229,33 @@ A hidden tab, a pause, a stop,<br>
 a removed guest, act or perch,<br>
 or reduced motion under the default rules<br>
 brings the curtain down at once.
+
+### Attribution
+
+No badge, no link, no line to keep.<br>
+Leave this alone and not a peep.<br>
+But if you’d like to share the fun,<br>
+set `attribution: true` and you’re done.
+
+```ts
+const engine = new MascotEngine({ attribution: true });
+// Or in your own words: { attribution: { label: 'Adopt an Ebik' } }
+```
+
+Right-click a guest, or press and hold,<br>
+and one small menu will unfold:<br>
+**Get your own Ebik** links to our door.<br>
+It opens a new tab, sends no referrer, does no more.
+
+A guest holds still beneath the pointer then,<br>
+and `pointerRadius` won’t shoo it again<br>
+unless a habitat sets `onPointerNear: 'cancel'`.<br>
+Left clicks pass through. Off the guest, right clicks do as well.
+
+Hold Shift for the browser’s own menu.<br>
+If your page has a menu, it goes first.<br>
+The menu shows up with a mouse or on touch<br>
+where a long press sends `contextmenu`.
 
 ## Rendering and browser support
 

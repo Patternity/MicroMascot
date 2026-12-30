@@ -26,7 +26,8 @@ let pausedWhileRunning = false;
 
 function create() {
   const scroll = document.querySelector('#scroll').value;
-  const next = new MascotEngine({ spawnInterval: [lower.valueAsNumber * 1000, upper.valueAsNumber * 1000], pointerRadius: 12, scroll });
+  const attribution = Boolean(document.querySelector('#attribution').value);
+  const next = new MascotEngine({ attribution, spawnInterval: [lower.valueAsNumber * 1000, upper.valueAsNumber * 1000], pointerRadius: 12, scroll });
   const { id: selected, mascot, color } = cast.find(({ id }) => id === picker.value);
   next.registerMascot(selected, mascot);
   next.registerBehavior('run', runner());
